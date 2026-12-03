@@ -15,7 +15,7 @@ import { totals, staleLines, lookthrough, DIRECT, heldLines, isHeld, lineComposi
 import { libraryFor, libraryChoices, SECTORS, COMPOSITION_NOTE, setFetchedLibrary, wantsComposition } from './library.js';
 import { lineChart, hoverText } from './chart.js';
 
-const VERSION = '1.13.2';
+const VERSION = '1.14.0';
 let data = load();
 const ui = {
   tab: 'patrimoine', range: '1A', scope: 'all', metric: 'pct', filter: 'all', group: 'accounts', unfolded: new Set(), analyse: 'sectors', server: 'unknown', busy: false, progress: '', lineRange: '1A',
@@ -1847,6 +1847,17 @@ async function checkServer() {
   try { const j = await api('api/health', 3000); ui.server = j && j.app === 'carnet' ? 'ok' : 'off'; } catch { ui.server = 'off'; }
   if (ui.tab === 'donnees') render();
   autoCompositions();
+  autoRefresh();
+}
+
+// Prices more than 6 hours old are refreshed quietly when Carnet opens or comes back to the screen,
+// so the chart follows the market day by day without a tap on « Actualiser ».
+const STALE_MS = 6 * 3600000;
+function autoRefresh() {
+  if (ui.server !== 'ok' || ui.busy || data.demo || !navigator.onLine) return;
+  const at = Date.parse(data.lastRefresh?.at || '') || 0;
+  if (Date.now() - at < STALE_MS || !heldLines(data).some(QUOTABLE)) return;
+  refreshPrices({ quiet: true });
 }
 
 // New lines: every fund (ETF, UCITS) and every stock outside the library automatically gets
@@ -1913,13 +1924,13 @@ function progress(msg) { ui.progress = msg; setRefreshUI(); }
 
 // The refresh report is stored: its messages stay French keys (with their value in .arg)
 // and are translated when shown, so changing the language also changes the report.
-async function refreshPrices() {
+async function refreshPrices({ quiet = false } = {}) {
   if (ui.busy) return;
   ui.busy = true; progress(t('Connexion…'));
   try {
-    try { await api('api/health', 4000); ui.server = 'ok'; } catch { ui.server = 'off'; noServerSheet(); return; }
+    try { await api('api/health', 4000); ui.server = 'ok'; } catch { ui.server = 'off'; if (!quiet) noServerSheet(); return; }
     const targets = heldLines(data).filter(QUOTABLE);
-    if (!targets.length) { toast(t('Aucun produit coté à actualiser.')); return; }
+    if (!targets.length) { if (!quiet) toast(t('Aucun produit coté à actualiser.')); return; }
     // 0. Symbol corrected in the library since the import (unless the symbol was entered by hand)
     for (const l of targets) { const tk = libraryFor(l.isin)?.ticker; if (tk && !l.customTicker && l.ticker !== tk) { l.ticker = tk; delete l.tickerAuto; } }
     // 1. Missing Yahoo symbol: search by ISIN
@@ -1976,10 +1987,10 @@ async function refreshPrices() {
     data.settings.snoozeUntil = '';
     const ok = results.filter(r => r.ok).length, ko = results.length - ok;
     ui.busy = false; ui.progress = '';
-    commit(ko ? tn(ok, '{n} produit actualisé · {ko} sans cours (détail dans Réglages, Cours)', '{n} produits actualisés · {ko} sans cours (détail dans Réglages, Cours)', { ko })
+    commit(quiet ? '' : ko ? tn(ok, '{n} produit actualisé · {ko} sans cours (détail dans Réglages, Cours)', '{n} produits actualisés · {ko} sans cours (détail dans Réglages, Cours)', { ko })
       : tn(ok, '{n} produit actualisé, historique compris.', '{n} produits actualisés, historique compris.'));
   } catch (e) {
-    toast(t('Échec de l’actualisation : {x}', { x: e.name === 'AbortError' ? t('délai dépassé.') : e.message }));
+    if (!quiet) toast(t('Échec de l’actualisation : {x}', { x: e.name === 'AbortError' ? t('délai dépassé.') : e.message }));
   } finally { ui.busy = false; ui.progress = ''; setRefreshUI(); if (ui.tab === 'donnees') render(); }
 }
 
@@ -2170,7 +2181,7 @@ window.addEventListener('storage', e => { if (e.key && e.key.startsWith('carnet:
   syncNow();
   ensurePersist();
   setTimeout(offerInstall, 1500);
-  document.addEventListener('visibilitychange', () => syncNow());
+  document.addEventListener('visibilitychange', () => { syncNow(); if (document.visibilityState === 'visible') autoRefresh(); });
   window.addEventListener('online', () => syncNow());
   setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 120000);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

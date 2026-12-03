@@ -240,11 +240,14 @@ export function history(data, now = new Date(), keep = null) {
   const today = iso(now);
   if (!start) return [];
   const points = [];
-  const d0 = new Date(start + 'T00:00:00Z');
-  const span = (now - d0) / 86400000;
-  const step = span > 900 ? 7 : span > 200 ? 3 : 1;
+  // One point a day over the last year (Yahoo's daily closes), one a week before (its weekly ones).
+  const DAY = 86400000;
+  const t0 = new Date(start + 'T00:00:00Z').getTime();
+  const daily = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 366 * DAY;
   const dates = [];
-  for (let t = d0.getTime(); t < now.getTime(); t += step * 86400000) dates.push(iso(new Date(t)));
+  let t = t0;
+  for (; t < daily; t += 7 * DAY) dates.push(iso(new Date(t)));
+  for (t = Math.max(t0, daily); t < now.getTime(); t += DAY) if (t > t0 || !dates.length) dates.push(iso(new Date(t)));
   if (dates[dates.length - 1] !== today) dates.push(today);
   for (const d of dates) {
     let value = 0, invested = 0;
