@@ -74,6 +74,13 @@ test('Trade Republic import, refresh and every tab', async () => {
   await page.locator('.refresh-btn.top').click();
   await page.locator('#toast', { hasText: 'actualisé' }).waitFor({ timeout: 30000 });
   assert.equal(await page.locator('#lines .line').count(), 2, 'the two funds; the cash line is left out');
+  // Prices a day old are refreshed on their own when Carnet opens, without a toast
+  const refreshedAt = () => page.evaluate(() => JSON.parse(localStorage.getItem('carnet:data:v1')).lastRefresh?.at || '');
+  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('carnet:data:v1')); d.lastRefresh.at = new Date(Date.now() - 86400000).toISOString(); localStorage.setItem('carnet:data:v1', JSON.stringify(d)); });
+  await page.reload(); await page.waitForSelector('#lines .line');
+  await page.waitForFunction(() => Date.now() - Date.parse(JSON.parse(localStorage.getItem('carnet:data:v1')).lastRefresh?.at) < 60000, null, { timeout: 30000 });
+  assert.ok(Date.now() - Date.parse(await refreshedAt()) < 60000, 'refreshed at start');
+  assert.equal(await page.locator('#toast.show', { hasText: 'actualisé' }).count(), 0, 'quietly');
   assert.deepEqual(await page.locator('#dock button').evaluateAll(els => els.map(e => e.getAttribute('aria-label'))), ['Rechercher'], 'only search at the bottom');
   const sq = await page.locator('#dock .dock-search').boundingBox();
   assert.ok(sq.width < 70 && Math.abs(sq.width - sq.height) < 1 && sq.x + sq.width > 390 - 30, 'a small square in the bottom-right corner');
@@ -279,6 +286,8 @@ test('PEA 5-year reminder, chart of one account, anonymous view to share', async
   await page.fill('#ac-open', d.toISOString().slice(0, 10)); await page.locator('.sheet.open button[type=submit]').click(); await page.waitForTimeout(400);
   assert.match(await page.locator('.milestone-hint').innerText(), /Trade Republic PEA aura 5 ans le/);
   await page.locator('[data-action="milestone-seen"]').click(); await page.waitForTimeout(200);
+  // Prices as of now, so the reload does not refresh them on its own: the figures below are the import's
+  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('carnet:data:v1')); d.lastRefresh = { at: new Date().toISOString(), results: [] }; localStorage.setItem('carnet:data:v1', JSON.stringify(d)); });
   await page.reload(); await page.waitForTimeout(300);
   assert.equal(await page.locator('.milestone-hint').count(), 0, 'dismissed for good');
   // The figure and the chart narrow to one account; the change is over the period, deposits left out

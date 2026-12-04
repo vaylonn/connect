@@ -122,3 +122,15 @@ test('positions export: held lines only, raw numbers, spreadsheet-safe CSV', () 
   data.settings.cash = false;
   assert.deepEqual(positions(data).map(r => r.id), ['a', 'b'], 'cash follows the net worth setting');
 });
+
+test('value history: one point a day over the last year, one a week before', () => {
+  const data = load([
+    row('2023-01-02', 'CUSTOMER_INBOUND', { amount: 3000 }),
+    row('2023-01-10', 'BUY', { isin: SP500, shares: 4, price: 500, amount: -2000 }),
+  ]);
+  const ds = history(data, new Date('2026-12-03T12:00:00Z')).map(p => p.d);
+  assert.deepEqual(ds.slice(-3), ['2026-12-01', '2026-12-02', '2026-12-03'], 'every day lately');
+  assert.ok(ds.includes('2025-12-02') && ds.includes('2025-12-03'), 'daily over the last 366 days');
+  assert.equal(ds.filter(d => d < '2025-01-01' && d >= '2024-01-01').length, 53, 'weekly before');
+  assert.deepEqual(ds, [...new Set(ds)].sort(), 'no duplicate, in order');
+});
