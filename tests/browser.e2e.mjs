@@ -74,6 +74,13 @@ test('Trade Republic import, refresh and every tab', async () => {
   await page.locator('.refresh-btn.top').click();
   await page.locator('#toast', { hasText: 'actualisé' }).waitFor({ timeout: 30000 });
   assert.equal(await page.locator('#lines .line').count(), 2, 'the two funds; the cash line is left out');
+  // Sorting by a performance shows it beside each line: gain since purchase, or the change since the last close
+  await page.selectOption('[data-sort]', 'pct');
+  assert.deepEqual(await page.locator('#lines .line .g').allInnerTexts(), ['▲ 11,5 %', '▼ 17,3 %'], 'the gain first, the loss last');
+  await page.selectOption('[data-sort]', 'day');
+  assert.equal(await page.locator('#lines .metric .scope-label').last().innerText(), 'Aujourd’hui');
+  assert.deepEqual((await page.locator('#lines .line .g').allInnerTexts()).map(x => x.replace(/[\d,]+/, 'x')), ['▼ x %', '▼ x %'], 'the last day’s change of both funds');
+  await page.selectOption('[data-sort]', 'value'); await page.selectOption('[data-metric]', 'pct');
   // Prices a day old are refreshed on their own when Carnet opens, without a toast
   const refreshedAt = () => page.evaluate(() => JSON.parse(localStorage.getItem('carnet:data:v1')).lastRefresh?.at || '');
   await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('carnet:data:v1')); d.lastRefresh.at = new Date(Date.now() - 86400000).toISOString(); localStorage.setItem('carnet:data:v1', JSON.stringify(d)); });

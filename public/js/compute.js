@@ -20,6 +20,22 @@ export function lineCost(l) {
   return +l.cost || 0;
 }
 export function lineGain(l) { return isCashLike(l) ? 0 : lineValue(l) - lineCost(l); }
+// Gain since purchase as a fraction of the cost; null for cash and lines without a cost.
+export function gainPct(l) { const c = lineCost(l); return isCashLike(l) || !(c > 0) ? null : lineGain(l) / c; }
+// Change over the last trading day, as a fraction: the line's price against the last close before its price
+// date in the refreshed history. null without a quote, or when that close is more than a week older (stale
+// history, or only the weekly points older than a year).
+export function dayChange(l, priceHistory) {
+  if (!NEEDS_PRICE(l) || !(l.price > 0) || !l.priceDate) return null;
+  const h = l.ticker && priceHistory?.[l.ticker];
+  if (!Array.isArray(h)) return null;
+  for (let i = h.length - 1; i >= 0; i--) {
+    const [d, c] = h[i];
+    if (d >= l.priceDate) continue;
+    return c > 0 && Date.parse(l.priceDate) - Date.parse(d) <= 7 * 86400000 ? l.price / c - 1 : null;
+  }
+  return null;
+}
 export function pru(l) { return l.qty ? (lineCost(l) - (+l.pending || 0)) / l.qty : 0; }
 export function equityShare(l) {
   if (typeof l.equity === 'number') return l.equity;

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { importTradeRepublic, mergeImport } from '../public/js/importer.js';
 import { emptyData, backupPayload } from '../public/js/store.js';
-import { totals, heldLines, history, milestone, positions, positionsCsv } from '../public/js/compute.js';
+import { totals, heldLines, history, milestone, positions, positionsCsv, gainPct, dayChange } from '../public/js/compute.js';
 
 // Minimal export: one row per movement, on the brokerage account
 const H = 'datetime,date,account_type,category,type,asset_class,name,symbol,shares,price,amount,fee,tax';
@@ -133,4 +133,17 @@ test('value history: one point a day over the last year, one a week before', () 
   assert.ok(ds.includes('2025-12-02') && ds.includes('2025-12-03'), 'daily over the last 366 days');
   assert.equal(ds.filter(d => d < '2025-01-01' && d >= '2024-01-01').length, 53, 'weekly before');
   assert.deepEqual(ds, [...new Set(ds)].sort(), 'no duplicate, in order');
+});
+
+test('line performance: total since purchase and over the last trading day', () => {
+  const l = { type: 'etf', qty: 10, price: 110, cost: 1000, ticker: 'X.PA', priceDate: '2026-12-04' };
+  assert.equal(gainPct(l).toFixed(4), '0.1000');
+  assert.equal(gainPct({ type: 'livret', qty: 1, amount: 500, price: 500, cost: 500 }), null, 'cash has no performance');
+  // the close of the price date itself is skipped: the change is against the day before
+  const ph = { 'X.PA': [['2026-12-02', 98], ['2026-12-03', 100], ['2026-12-04', 110]] };
+  assert.equal(dayChange(l, ph).toFixed(4), '0.1000');
+  assert.equal(dayChange({ ...l, priceDate: '2026-12-07' }, ph).toFixed(4), '0.0000', 'Friday close for a Monday price');
+  assert.equal(dayChange({ ...l, priceDate: '2026-12-20' }, ph), null, 'history too old');
+  assert.equal(dayChange({ ...l, ticker: '' }, ph), null, 'no quote');
+  assert.equal(dayChange({ ...l, type: 'non-cote' }, ph), null, 'no public price');
 });

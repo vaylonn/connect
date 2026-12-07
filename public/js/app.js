@@ -11,14 +11,14 @@ import { readXlsx } from './xlsx.js';
 import { importCe, mergeCe, duplicates } from './importer-ce.js';
 import { readPdf } from './pdf.js';
 import { readBricksboard, importBricks, mergeBricks, STATUS as BRICKS_STATUS } from './importer-bricks.js';
-import { totals, staleLines, lookthrough, DIRECT, heldLines, isHeld, lineComposition, history as buildHistory, lineValue, lineCost, lineGain, pru, isCashLike, QUOTE_EXPECTED, cashCounted, shownLine, simulate, envelopeForAccount, ENVELOPE_ORDER, FLOW_KINDS, INCOME_KINDS, netAmount, performance, settleCash, allocation, rebalance, milestone, accountStart, MILESTONE_YEARS, positions, positionsCsv } from './compute.js';
+import { totals, staleLines, lookthrough, DIRECT, heldLines, isHeld, lineComposition, history as buildHistory, lineValue, lineCost, lineGain, gainPct, dayChange, pru, isCashLike, QUOTE_EXPECTED, cashCounted, shownLine, simulate, envelopeForAccount, ENVELOPE_ORDER, FLOW_KINDS, INCOME_KINDS, netAmount, performance, settleCash, allocation, rebalance, milestone, accountStart, MILESTONE_YEARS, positions, positionsCsv } from './compute.js';
 import { libraryFor, libraryChoices, SECTORS, COMPOSITION_NOTE, setFetchedLibrary, wantsComposition } from './library.js';
 import { lineChart, hoverText } from './chart.js';
 
-const VERSION = '1.14.0';
+const VERSION = '1.15.0';
 let data = load();
 const ui = {
-  tab: 'patrimoine', range: '1A', scope: 'all', metric: 'pct', filter: 'all', group: 'accounts', unfolded: new Set(), analyse: 'sectors', server: 'unknown', busy: false, progress: '', lineRange: '1A',
+  tab: 'patrimoine', range: '1A', scope: 'all', metric: 'pct', sort: 'value', filter: 'all', group: 'accounts', unfolded: new Set(), analyse: 'sectors', server: 'unknown', busy: false, progress: '', lineRange: '1A',
   hist: { kind: 'all', acc: 'all', q: '', limit: 150 },
   sim: { mode: 'buy', lineId: '', newIsin: '', newName: '', accountId: '', by: 'amount', amount: '1000', qty: '', price: '', fees: '1', useCash: true },
   reb: { amount: '500', sell: false },
@@ -315,14 +315,15 @@ function linesSection() {
   const held = heldLines(data);
   const envs = [...new Set(held.map(l => l.envelope || 'Autre'))].sort((a, b) => ENVELOPE_ORDER.indexOf(a) - ENVELOPE_ORDER.indexOf(b));
   if (ui.filter !== 'all' && !envs.includes(ui.filter)) ui.filter = 'all';
-  const ls = held.filter(l => ui.filter === 'all' || (l.envelope || 'Autre') === ui.filter).sort((a, b) => lineValue(b) - lineValue(a));
+  const ls = held.filter(l => ui.filter === 'all' || (l.envelope || 'Autre') === ui.filter);
+  const pick = (attr, label, opts, cur) => `<label class="scope metric"><span class="sr">${t(label)}</span><span class="scope-label" aria-hidden="true">${esc(t(opts[cur]))}</span><select class="scope-select" ${attr}>${Object.entries(opts).map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${esc(t(l))}</option>`).join('')}</select></label>`;
   return `<div id="lines"><div class="section-head mid"><h2>${t('Lignes')}</h2>
-      <label class="scope metric"><span class="sr">${t('Afficher')}</span><span class="scope-label" aria-hidden="true">${esc(t(METRICS[ui.metric]))}</span><select class="scope-select" data-metric>${Object.entries(METRICS).map(([k, l]) => `<option value="${k}" ${ui.metric === k ? 'selected' : ''}>${esc(t(l))}</option>`).join('')}</select></label></div>
+      <div class="picks">${pick('data-sort', 'Trier', SORTS, ui.sort)}${pick('data-metric', 'Afficher', METRICS, ui.metric)}</div></div>
     <div class="filters" role="group" aria-label="${t('Filtrer par enveloppe')}">
       <button class="filter" data-action="filter" data-v="all" aria-pressed="${ui.filter === 'all'}">${t('Toutes')}</button>
       ${envs.map(e => `<button class="filter" data-action="filter" data-v="${esc(e)}" aria-pressed="${ui.filter === e}">${esc(t(e))}</button>`).join('')}
     </div>
-    <div class="lines">${foldProjects(ls).map(x => x.lines ? projectsRow(x) : lineRow(x)).join('') || `<p class="muted p16">${t('Aucune ligne.')}</p>`}</div></div>`;
+    <div class="lines">${sortLines(foldProjects(ls)).map(x => x.lines ? projectsRow(x) : lineRow(x)).join('') || `<p class="muted p16">${t('Aucune ligne.')}</p>`}</div></div>`;
 }
 
 // Crowdfunding projects (type immo) fold into one row per account, unfolded on demand:
@@ -336,8 +337,18 @@ function foldProjects(ls) {
     if (!g || g.length < 2) out.push(l);
     else if (g[0] === l) out.push({ accountId: l.accountId, lines: g, value: g.reduce((s, x) => s + lineValue(x), 0) });
   }
+  return out;
+}
+// How the holdings are ordered: by value, or by performance (lines without one last, largest first).
+const SORTS = { value: 'Par valeur', pct: 'Par perf. totale', day: 'Par perf. du jour' };
+function sortLines(items) {
   const val = x => x.lines ? x.value : lineValue(x);
-  return out.sort((a, b) => val(b) - val(a));
+  const groupPct = g => { const c = g.lines.reduce((s, l) => s + lineCost(l), 0); return c > 0 ? g.lines.reduce((s, l) => s + lineGain(l), 0) / c : null; };
+  const key = ui.sort === 'pct' ? x => x.lines ? groupPct(x) : gainPct(x) : ui.sort === 'day' ? x => x.lines ? null : dayChange(x, data.priceHistory) : null;
+  return items.sort((a, b) => {
+    if (key) { const x = key(a), y = key(b); if (x != null || y != null) { if (x == null) return 1; if (y == null) return -1; if (y !== x) return y - x; } }
+    return val(b) - val(a);
+  });
 }
 function projectsRow(grp) {
   const acc = accById(grp.accountId);
@@ -358,10 +369,16 @@ function projectsRow(grp) {
 }
 
 // What the right column of a holding shows, as the « Depuis l’achat » switch of broker apps
-const METRICS = { pct: 'Depuis l’achat', eur: 'Plus-value en €', share: 'Part du total' };
+const METRICS = { pct: 'Depuis l’achat', day: 'Aujourd’hui', eur: 'Plus-value en €', share: 'Part du total' };
 function lineMetric(l) {
   const g = lineGain(l), c = lineCost(l);
   if (ui.metric === 'share') { const tot = totals(data).total; return `<span class="g muted">${tot > 0 ? pct(lineValue(l) / tot) : ''}</span>`; }
+  if (ui.metric === 'day') {
+    const d = dayChange(l, data.priceHistory);
+    if (d == null) return `<span class="g muted">${isCashLike(l) ? '—' : ''}</span>`;
+    const dc = Math.abs(d) >= 0.0005 ? (d > 0 ? 'pos' : 'neg') : 'muted';
+    return `<span class="g ${dc}">${dc === 'muted' ? '' : `<span class="arrow" aria-hidden="true">${d > 0 ? '▲' : '▼'}</span> `}${pct(Math.abs(d))}</span>`;
+  }
   const cls = c > 0 && Math.abs(g / c) >= 0.0005 ? (g > 0 ? 'pos' : 'neg') : 'muted';
   if (isCashLike(l)) return '<span class="g muted">—</span>';
   if (!(c > 0)) return '<span class="g"></span>';
@@ -2154,6 +2171,8 @@ document.addEventListener('input', e => {
     const out = $('#sim-out'); if (out) out.innerHTML = simResult();
   }
   if (el.dataset.metric !== undefined) { ui.metric = el.value; render(); return; }
+  // Sorting by a performance shows that performance beside each line.
+  if (el.dataset.sort !== undefined) { ui.sort = el.value; if (el.value !== 'value') ui.metric = el.value; render(); return; }
   if (el.dataset.scope !== undefined) { ui.scope = el.value; const l = el.parentNode.querySelector('.scope-label'); if (l) l.textContent = scopeLabel(); after.patrimoine(); }
   if (el.dataset.reb) { ui.reb[el.dataset.reb] = el.value; const o = $('#reb-out'); if (o) o.innerHTML = rebalanceRows(); }
   if (el.dataset.hist) { ui.hist[el.dataset.hist] = el.value; ui.hist.limit = 150; const b = $('#hist-body'); if (b) b.innerHTML = histBody(); }
