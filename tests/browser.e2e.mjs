@@ -75,12 +75,12 @@ test('Trade Republic import, refresh and every tab', async () => {
   await page.locator('#toast', { hasText: 'actualisé' }).waitFor({ timeout: 30000 });
   assert.equal(await page.locator('#lines .line').count(), 2, 'the two funds; the cash line is left out');
   // Sorting by a performance shows it beside each line: gain since purchase, or the change since the last close
-  await page.selectOption('[data-sort]', 'pct');
-  assert.deepEqual(await page.locator('#lines .line .g').allInnerTexts(), ['▲ 11,5 %', '▼ 17,3 %'], 'the gain first, the loss last');
-  await page.selectOption('[data-sort]', 'day');
+  await page.locator('[data-action="sort"][data-v="pct"]').click();
+  assert.deepEqual(await page.locator('#lines .line .g').allInnerTexts(), ['+11,5 %', '−17,3 %'], 'the gain first, the loss last');
+  await page.locator('[data-action="sort"][data-v="day"]').click();
   assert.equal(await page.locator('#lines .metric .scope-label').last().innerText(), 'Aujourd’hui');
-  assert.deepEqual((await page.locator('#lines .line .g').allInnerTexts()).map(x => x.replace(/[\d,]+/, 'x')), ['▼ x %', '▼ x %'], 'the last day’s change of both funds');
-  await page.selectOption('[data-sort]', 'value'); await page.selectOption('[data-metric]', 'pct');
+  assert.deepEqual((await page.locator('#lines .line .g').allInnerTexts()).map(x => x.replace(/[\d,]+/, 'x')), ['−x %', '−x %'], 'the last day’s change of both funds');
+  await page.locator('[data-action="sort"][data-v="value"]').click(); await page.selectOption('[data-metric]', 'pct');
   // Prices a day old are refreshed on their own when Carnet opens, without a toast
   const refreshedAt = () => page.evaluate(() => JSON.parse(localStorage.getItem('carnet:data:v1')).lastRefresh?.at || '');
   await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('carnet:data:v1')); d.lastRefresh.at = new Date(Date.now() - 86400000).toISOString(); localStorage.setItem('carnet:data:v1', JSON.stringify(d)); });
@@ -287,7 +287,7 @@ test('PEA 5-year reminder, chart of one account, anonymous view to share', async
   assert.equal(await page.locator('.milestone-hint').count(), 0, 'the PEA opened in 2025: nothing to say yet');
   // First deposit five years ago minus a month: the reminder shows, once
   const d = new Date(); d.setUTCFullYear(d.getUTCFullYear() - 5); d.setUTCDate(d.getUTCDate() + 30);
-  await page.locator('.acc', { hasText: 'Trade Republic PEA' }).click(); await page.waitForSelector('.sheet.open');
+  await page.locator('.legend-row', { hasText: 'Trade Republic PEA' }).click(); await page.waitForSelector('.sheet.open');
   assert.match(await page.locator('.sheet').innerText(), /à partir du 2 janv\. 2030/);
   await page.locator('.sheet [data-act="edit"]').click(); await page.waitForSelector('#ac-open');
   await page.fill('#ac-open', d.toISOString().slice(0, 10)); await page.locator('.sheet.open button[type=submit]').click(); await page.waitForTimeout(400);
@@ -349,7 +349,7 @@ test('Linxea: the guide, the workbook, and the contract in every view', async ()
   assert.equal(await page.locator('.sheet .holding').count(), 6);
   await page.locator('.sheet [data-ok]').click(); await page.waitForTimeout(500);
   assert.match(await total(page), /^2 665,6/);
-  assert.match(await page.locator('.acc').innerText(), /Assurance-vie[\s\S]*Linxea Spirit 2/);
+  assert.match(await page.locator('.legend-row').innerText(), /Linxea Spirit 2/);
   // A fund: its category, Linxea's price and the fund's own performance
   await page.locator('#lines .line', { hasText: 'Amundi Core S&P 500' }).click(); await page.waitForSelector('.sheet.open');
   const sheet = await page.locator('.sheet.open').innerText();
@@ -358,7 +358,7 @@ test('Linxea: the guide, the workbook, and the contract in every view', async ()
   assert.match(sheet, /Performance du support[\s\S]*Depuis janvier\s+\+17,4 %[\s\S]*3 ans\s+\+21,2 %\s+par an/);
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   // The contract: values date and the 8-year milestone
-  await page.locator('.acc').click(); await page.waitForSelector('.sheet.open');
+  await page.locator('.legend-row').click(); await page.waitForSelector('.sheet.open');
   assert.match(await page.locator('.sheet.open').innerText(), /Dernier import Linxea : valeurs du 23 oct\. 2026[\s\S]*Rachats avec abattement sur les gains à partir du 23 oct\. 2034/);
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   await tab(page, 'analyse');
@@ -394,10 +394,10 @@ test('Caisse d’Épargne: the statement’s balances, in place of the accounts 
   await page.locator('.sheet [data-ok]').click(); await page.waitForTimeout(500);
   // 9 000 entered today is more recent than the statement's 10 000: it stays, counted once
   assert.match(await total(page), /^11 500,50/, 'and the current account’s cash is left out by default');
-  assert.equal(await page.locator('.acc', { hasText: 'Livret A' }).count(), 1);
+  assert.equal(await page.locator('.legend-row', { hasText: 'Livret A' }).count(), 1);
   await page.locator('[data-action="group"][data-v="envelopes"]').click(); await page.waitForTimeout(200);
-  assert.doesNotMatch(await page.locator('.accounts').innerText(), /Espèces/);
-  assert.match(await page.locator('.accounts').innerText(), /Livrets[\s\S]*11\s501\s€/);
+  assert.doesNotMatch(await page.locator('.repartition').innerText(), /Espèces/);
+  assert.match(await page.locator('.repartition').innerText(), /Livrets[\s\S]*11\s501\s€/);
   const body = await page.evaluate(() => localStorage.getItem('carnet:data:v1'));
   assert.ok(!/01234567890|CAMILLE|BOULANGERIE/.test(body), 'no account number, name or operation stored');
   await done();
@@ -418,7 +418,7 @@ test('Bricks: the BricksBoard file, the projects and the wallet’s operations',
   assert.equal(await page.locator('.sheet .holding').count(), 4);
   await page.locator('.sheet [data-ok]').click(); await page.waitForTimeout(500);
   assert.match(await total(page), /^400,00/, 'the wallet’s cash is left out by default');
-  assert.match(await page.locator('.acc').innerText(), /Immobilier participatif[\s\S]*Bricks/);
+  assert.match(await page.locator('.legend-row').innerText(), /Bricks/);
   // The projects fold into one row on the home screen, unfolded on a tap
   assert.equal(await page.locator('#lines .line', { hasText: 'Hôtel du Port' }).count(), 0);
   assert.match(await page.locator('#lines .line.fold').innerText(), /Bricks[\s\S]*4 projets · 1 projet en retard · 1 projet en défaut\s+[\d,]+\s%\spar an/);

@@ -15,7 +15,7 @@ import { totals, staleLines, lookthrough, DIRECT, heldLines, isHeld, lineComposi
 import { libraryFor, libraryChoices, SECTORS, COMPOSITION_NOTE, setFetchedLibrary, wantsComposition } from './library.js';
 import { lineChart, hoverText } from './chart.js';
 
-const VERSION = '1.15.0';
+const VERSION = '1.16.0';
 let data = load();
 const ui = {
   tab: 'patrimoine', range: '1A', scope: 'all', metric: 'pct', sort: 'value', filter: 'all', group: 'accounts', unfolded: new Set(), analyse: 'sectors', server: 'unknown', busy: false, progress: '', lineRange: '1A',
@@ -44,6 +44,10 @@ const ICONS = {
   nuage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5a4.5 4.5 0 1 1 .9-8.9 6 6 0 0 1 11.6 1.9 3.5 3.5 0 0 1-1.5 7z"/></svg>',
   cours: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
   profil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></svg>',
+  bpea: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>',
+  blivret: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 3 8 21 8 12 3"/><line x1="6" y1="11" x2="6" y2="18"/><line x1="12" y1="11" x2="12" y2="18"/><line x1="18" y1="11" x2="18" y2="18"/><line x1="3" y1="20" x2="21" y2="20"/></svg>',
+  bcto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 14 15 20 7"/><polyline points="15 7 20 7 20 12"/></svg>',
+  bcrypto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h6a3 3 0 0 1 0 6H8z"/><path d="M8 11h7a3 3 0 0 1 0 6H8z"/><line x1="10" y1="3" x2="10" y2="21"/><line x1="14" y1="3" x2="14" y2="5"/><line x1="14" y1="17" x2="14" y2="21"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
   refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/></svg>',
@@ -145,11 +149,11 @@ function headline(tot) {
 }
 
 // ——— Patrimoine tab ———
+// Layout from the Juice direction: on white, what the figure is about, the figure, its change and the
+// chart that drives it (after.patrimoine); then a dark sheet with key figures, holdings and breakdown.
 function viewHome() {
   if (!data.lines.length && !data.accounts.length) return emptyState();
   const tot = totals(data);
-  // As in neo-broker apps: what the figure is about (a select), the figure, its change; the chart
-  // below drives the figure while a finger moves over it (after.patrimoine).
   const hero = `<section class="hero" aria-label="${t('Patrimoine total')}">
     <h1 class="sr">${headline(tot)}</h1>
     <label class="scope eyebrow-scope"><span class="sr">${t('Courbe de')}</span><span class="scope-label" aria-hidden="true">${esc(scopeLabel())}</span><select class="scope-select" id="chart-scope" data-scope>${scopeOptions()}</select></label>
@@ -158,20 +162,37 @@ function viewHome() {
   </section>`;
   const stale = staleCard() + milestoneCard() + backupCard();
   const chart = `<section class="chart-card" aria-label="${t('Évolution')}">
-    <div class="chips periods" role="group" aria-label="${t('Période')}">${['1M', '6M', '1A', 'Tout'].map(r => `<button class="chip" data-action="range" data-v="${r}" aria-pressed="${ui.range === r}">${t(r)}</button>`).join('')}</div>
     <div class="chart-host" id="chart-host"></div>
-    <div class="legend"><span><i></i>${t('Valeur')}</span><span><i class="dash"></i>${t('Montant investi')}</span></div>
+    <div class="chart-periods">
+      <div class="periods" role="group" aria-label="${t('Période')}">${['1M', '6M', '1A', 'Tout'].map(r => `<button class="period" data-action="range" data-v="${r}" aria-pressed="${ui.range === r}">${t(r)}</button>`).join('')}</div>
+      <span class="legend-mini"><i aria-hidden="true"></i>${t('Investi')}</span>
+    </div>
     ${Object.keys(data.priceHistory || {}).length ? '' : `<div class="chart-note">${t('Courbe reconstruite à partir des prix de vos transactions. Actualisez les cours pour un historique complet.')}</div>`}
   </section>`;
-  // Accounts and envelopes share the same spot: a switch goes from one to the other.
-  const groups = ui.group === 'envelopes' ? tot.envelopes.filter(e => e.value > 0).map(envelopeCard) : tot.accounts.map(accountCard);
-  const accounts = `<div><div class="section-head mid"><h2>${t('Répartition')}</h2>
-      <div class="chips" role="group" aria-label="${t('Regrouper par')}">${[['accounts', 'Comptes'], ['envelopes', 'Enveloppes']].map(([k, l]) => `<button class="chip" data-action="group" data-v="${k}" aria-pressed="${ui.group === k}">${t(l)}</button>`).join('')}</div></div>
-    <div class="accounts">${groups.join('') || `<p class="muted">${t(ui.group === 'envelopes' ? 'Aucune ligne.' : 'Aucun compte.')}</p>`}</div></div>`;
   const lines = linesSection();
   const tiles = homeTiles(tot);
+  const accounts = breakdown(tot);
   if (isWide()) return `<div class="grid-home"><div class="col">${hero}${chart}${tiles}${lines}</div><div class="col">${stale}${accounts}</div></div>`;
-  return `<div class="grid-home">${hero}${chart}${tiles}${stale}${lines}${accounts}</div>`;
+  return `<div class="grid-home">${hero}${chart}${stale}<div class="home-sheet">${tiles}${lines}${accounts}</div></div>`;
+}
+// Accounts or envelopes: concentric rings (the three largest) beside a list; a row opens the account
+// or filters the holdings on the envelope. The rings are drawn in after.patrimoine.
+const RING_R = [56, 41, 26];
+function breakdown(tot) {
+  const env = ui.group === 'envelopes';
+  const items = env ? tot.envelopes.filter(e => e.value > 0).map(e => ({ name: t(e.name), value: e.value, share: e.share, action: 'env-lines', key: e.name }))
+    : tot.accounts.map(a => ({ name: a.account.name, value: a.value, share: a.share, action: 'open-account', key: a.account.id }));
+  const switcher = `<div class="pill-row" role="group" aria-label="${t('Regrouper par')}">${[['accounts', 'Comptes'], ['envelopes', 'Enveloppes']].map(([k, l]) => `<button class="pill" data-action="group" data-v="${k}" aria-pressed="${ui.group === k}">${t(l)}</button>`).join('')}</div>`;
+  const rings = items.slice(0, 3).map((it, i) => { const c = 2 * Math.PI * RING_R[i]; return `<circle cx="70" cy="70" r="${RING_R[i]}" class="ring-track"/><circle cx="70" cy="70" r="${RING_R[i]}" class="ring r${i}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${c.toFixed(2)}" data-share="${Math.max(0, Math.min(1, it.share)).toFixed(4)}"/>`; }).join('');
+  const rows = items.map((it, i) => `<button class="legend-row" data-action="${it.action}" ${it.action === 'env-lines' ? `data-v="${esc(it.key)}"` : `data-id="${esc(it.key)}"`}>
+      <span class="legend-left"><span class="legend-dot d${Math.min(i, 3)}" aria-hidden="true"></span><span class="legend-name">${esc(it.name)}</span></span>
+      <span class="legend-right"><span class="legend-amount">${eur(it.value, 0)}</span><span class="legend-pct">${pct(it.share, 0)}</span></span>
+    </button>`).join('');
+  return `<section class="home-section" aria-label="${t('Répartition')}"><div class="section-head"><h2>${t('Répartition')}</h2></div>
+    <div class="controls">${switcher}</div>
+    ${items.length ? `<div class="repartition"><svg class="donut" viewBox="0 0 140 140" aria-hidden="true">${rings}</svg><div class="legend-list">${rows}</div></div>`
+      : `<p class="muted">${t(env ? 'Aucune ligne.' : 'Aucun compte.')}</p>`}
+  </section>`;
 }
 const bigHtml = v => { const p = bigParts(v); return `<span>${p.int}<span class="dec">${p.sep}${p.dec}</span></span><span class="unit">€</span>`; };
 // Value of what the chart shows now: everything, one account or one envelope
@@ -182,18 +203,17 @@ function scopeGain() {
   const c = ls.reduce((s, l) => s + lineCost(l), 0);
   return { gain: ls.reduce((s, l) => s + lineValue(l), 0) - c, cost: c };
 }
-// Shortcuts under the chart, scrolled sideways: one figure each, a tap opens the tab.
+// Three key figures on the sheet; a tap opens the tab behind each. The bar under « En actions »
+// splits the total by envelope, largest first.
 function homeTiles(tot) {
-  const ops = (data.transactions || []).length;
   const held = heldLines(data).filter(l => !isCashLike(l)).length;
-  const tile = (tab, k, v, d = '') => `<button class="qtile" data-action="go" data-v="${tab}"><span class="k">${k}</span><span class="v">${v}</span>${d ? `<span class="d">${d}</span>` : ''}</button>`;
-  return `<div class="qtiles" role="group" aria-label="${t('Raccourcis')}">
-    ${tile('analyse', t('En actions'), pct(tot.equityPct, 0), tot.liquid > 0 ? t(cashCounted(data) ? '{x} d’espèces' : '{x} sur livrets', { x: eur(tot.liquid, 0) }) : '')}
-    ${tot.cost > 0 ? tile('analyse', t('Investi'), eur(tot.cost, 0), `<span class="${tot.gain >= 0 ? 'pos' : 'neg'}">${signedEur(tot.gain, 0)}</span>`) : ''}
+  const bar = tot.envelopes.filter(e => e.value > 0).sort((a, b) => b.value - a.value).slice(0, 4).map((e, i) => `<span class="seg s${i}" data-w="${(e.share * 100).toFixed(1)}"></span>`).join('');
+  const tile = (tab, k, v, extra = '') => `<button class="kfig" data-action="go" data-v="${tab}"><span class="k">${k}</span><span class="v">${v}</span>${extra}</button>`;
+  return `<section class="kfigs" aria-label="${t('Raccourcis')}">
+    ${tile('analyse', t('En actions'), pct(tot.equityPct, 0), `<span class="alloc-bar" aria-hidden="true">${bar}</span>`)}
+    ${tile('analyse', t('Investi'), tot.cost > 0 ? eur(tot.cost, 0) : '—', tot.cost > 0 ? `<span class="d ${tot.gain >= 0 ? 'pos' : 'neg'}">${signedEur(tot.gain, 0)}</span>` : '')}
     ${tile('positions', t('Positions'), String(held))}
-    ${ops ? tile('historique', t('Opérations'), String(ops)) : ''}
-    ${tile('simuler', t('Simuler'), t('Acheter ou vendre'))}
-  </div>`;
+  </section>`;
 }
 // Chart scope: everything, one account (acc:id) or one envelope (env:name)
 function scopeKeep() {
@@ -227,7 +247,7 @@ after.patrimoine = () => {
   const deltaHtml = (d, base, when) => {
     if (!isFinite(d)) return '';
     const up = d >= 0, p = base > 0 ? ` (${signedPct(d / base)})` : '';
-    return `<span class="${Math.abs(d) < 0.5 ? '' : up ? 'pos' : 'neg'}"><span class="arrow" aria-hidden="true">${up ? '▲' : '▼'}</span> ${signedEur(d, 0)}${p}</span><span class="when">${when}</span>`;
+    return `<span class="${Math.abs(d) < 0.5 ? '' : up ? 'pos' : 'neg'}">${signedEur(d, 0)}${p}</span><span class="when">${when}</span>`;
   };
   // At rest: the change over the period, deposits left out; « Tout » is the gain since purchase.
   const rest = () => {
@@ -242,7 +262,8 @@ after.patrimoine = () => {
     delta.innerHTML = deltaHtml(p.value - a.value - (p.invested - a.invested), a.value, dateLong(p.d));
   };
   show(null);
-  lineChart(host, shown, { onHover: show });
+  lineChart(host, shown, { onHover: show, area: true, height: 196 });
+  requestAnimationFrame(() => { for (const c of document.querySelectorAll('.donut .ring')) c.style.strokeDashoffset = String(+c.getAttribute('stroke-dasharray') * (1 - +c.dataset.share)); });
 };
 
 // Tax milestone reminder (PEA 5 years, life insurance 8 years): from two months before until a month after,
@@ -288,42 +309,22 @@ function staleCard() {
   </section>`;
 }
 
-function accountCard(a) {
-  const acc = a.account;
-  const on = Math.round(a.share * 20);
-  return `<button class="acc" data-action="open-account" data-id="${esc(acc.id)}">
-    <span class="tile c-${esc(acc.color || 'ink')}">${esc(initials(acc.name))}</span>
-    <span class="name">${esc(kindLabel(acc.kind) || t('Compte'))}</span><span class="val">${eur(a.value, 0)}</span>
-    <span class="sub">${esc(acc.name)}${a.gain && Math.abs(a.gain) >= 0.5 ? ` · <span class="${a.gain >= 0 ? 'pos' : 'neg'}">${signedEur(a.gain, 0)}</span>` : ''}</span><span class="share">${pct(a.share, 0)}</span>
-    <span class="segs" aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<i class="${i < on ? 'on c-' + esc(acc.color || 'ink') : ''}"></i>`).join('')}</span>
-  </button>`;
-}
-
-// Tapping an envelope filters the holdings on it.
-function envelopeCard(e) {
-  const n = heldLines(data).filter(l => (l.envelope || 'Autre') === e.name).length;
-  const on = Math.round(e.share * 20);
-  return `<button class="acc" data-action="env-lines" data-v="${esc(e.name)}">
-    <span class="tile c-ink">${esc(initials(t(e.name)))}</span>
-    <span class="name">${esc(t(e.name))}</span><span class="val">${eur(e.value, 0)}</span>
-    <span class="sub">${tn(n, '{n} ligne', '{n} lignes')}</span><span class="share">${pct(e.share, 0)}</span>
-    <span class="segs" aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<i class="${i < on ? 'on c-ink' : ''}"></i>`).join('')}</span>
-  </button>`;
-}
-
 function linesSection() {
   const held = heldLines(data);
   const envs = [...new Set(held.map(l => l.envelope || 'Autre'))].sort((a, b) => ENVELOPE_ORDER.indexOf(a) - ENVELOPE_ORDER.indexOf(b));
   if (ui.filter !== 'all' && !envs.includes(ui.filter)) ui.filter = 'all';
   const ls = held.filter(l => ui.filter === 'all' || (l.envelope || 'Autre') === ui.filter);
   const pick = (attr, label, opts, cur) => `<label class="scope metric"><span class="sr">${t(label)}</span><span class="scope-label" aria-hidden="true">${esc(t(opts[cur]))}</span><select class="scope-select" ${attr}>${Object.entries(opts).map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${esc(t(l))}</option>`).join('')}</select></label>`;
-  return `<div id="lines"><div class="section-head mid"><h2>${t('Lignes')}</h2>
-      <div class="picks">${pick('data-sort', 'Trier', SORTS, ui.sort)}${pick('data-metric', 'Afficher', METRICS, ui.metric)}</div></div>
-    <div class="filters" role="group" aria-label="${t('Filtrer par enveloppe')}">
-      <button class="filter" data-action="filter" data-v="all" aria-pressed="${ui.filter === 'all'}">${t('Toutes')}</button>
-      ${envs.map(e => `<button class="filter" data-action="filter" data-v="${esc(e)}" aria-pressed="${ui.filter === e}">${esc(t(e))}</button>`).join('')}
+  return `<section class="home-section" id="lines"><div class="section-head mid"><h2>${t('Lignes')}</h2>
+      <div class="picks">${pick('data-metric', 'Afficher', METRICS, ui.metric)}</div></div>
+    <div class="controls">
+      <div class="pill-row" role="group" aria-label="${t('Trier')}">${Object.entries(SORTS).map(([k, l]) => `<button class="pill" data-action="sort" data-v="${k}" aria-pressed="${ui.sort === k}">${t(l)}</button>`).join('')}</div>
+      <div class="pill-row" role="group" aria-label="${t('Filtrer par enveloppe')}">
+        <button class="pill" data-action="filter" data-v="all" aria-pressed="${ui.filter === 'all'}">${t('Toutes')}</button>
+        ${envs.map(e => `<button class="pill" data-action="filter" data-v="${esc(e)}" aria-pressed="${ui.filter === e}">${esc(t(e))}</button>`).join('')}
+      </div>
     </div>
-    <div class="lines">${sortLines(foldProjects(ls)).map(x => x.lines ? projectsRow(x) : lineRow(x)).join('') || `<p class="muted p16">${t('Aucune ligne.')}</p>`}</div></div>`;
+    <div class="lines">${sortLines(foldProjects(ls)).map(x => x.lines ? projectsRow(x) : lineRow(x)).join('') || `<p class="muted p16">${t('Aucune ligne.')}</p>`}</div></section>`;
 }
 
 // Crowdfunding projects (type immo) fold into one row per account, unfolded on demand:
@@ -361,7 +362,7 @@ function projectsRow(grp) {
   const rate = w > 0 ? rated.reduce((s, l) => s + l.project.rate * lineValue(l), 0) / w : null;
   const name = acc?.name || t('Immobilier participatif');
   return `<button class="line fold" data-action="fold" data-id="${esc(grp.accountId)}" aria-expanded="${open}">
-    <span class="mono t-immo">${esc(initials(name))}</span>
+    ${badge('cto')}
     <span class="n">${esc(name)}<span class="caret" aria-hidden="true">›</span></span><span class="v">${eur(grp.value)}</span>
     <span class="s">${sub}</span>
     <span class="g ${rate != null ? 'muted' : cost > 0 && Math.abs(gain / cost) >= 0.0005 ? (gain > 0 ? 'pos' : 'neg') : 'muted'}">${rate != null ? t('{x} par an', { x: pct(rate, 1) }) : cost > 0 ? signedPct(gain / cost) : ''}</span>
@@ -377,14 +378,21 @@ function lineMetric(l) {
     const d = dayChange(l, data.priceHistory);
     if (d == null) return `<span class="g muted">${isCashLike(l) ? '—' : ''}</span>`;
     const dc = Math.abs(d) >= 0.0005 ? (d > 0 ? 'pos' : 'neg') : 'muted';
-    return `<span class="g ${dc}">${dc === 'muted' ? '' : `<span class="arrow" aria-hidden="true">${d > 0 ? '▲' : '▼'}</span> `}${pct(Math.abs(d))}</span>`;
+    return `<span class="g ${dc}">${dc === 'muted' ? pct(Math.abs(d)) : signedPct(d)}</span>`;
   }
   const cls = c > 0 && Math.abs(g / c) >= 0.0005 ? (g > 0 ? 'pos' : 'neg') : 'muted';
   if (isCashLike(l)) return '<span class="g muted">—</span>';
   if (!(c > 0)) return '<span class="g"></span>';
-  const arrow = cls === 'muted' ? '' : `<span class="arrow" aria-hidden="true">${g > 0 ? '▲' : '▼'}</span> `;
-  return `<span class="g ${cls}">${arrow}${ui.metric === 'eur' ? signedEur(g) : pct(Math.abs(g / c))}</span>`;
+  return `<span class="g ${cls}">${ui.metric === 'eur' ? signedEur(g) : cls === 'muted' ? pct(Math.abs(g / c)) : signedPct(g / c)}</span>`;
 }
+// A holding's badge: a small rounded square with an icon for its kind of envelope
+function badgeKind(l) {
+  if (l.type === 'crypto' || l.envelope === 'Crypto') return 'crypto';
+  if (isCashLike(l)) return 'livret';
+  if (l.envelope === 'PEA') return 'pea';
+  return 'cto';
+}
+const badge = kind => `<span class="mono b-${kind}" aria-hidden="true">${ICONS['b' + kind]}</span>`;
 function lineRow(l) {
   const acc = accById(l.accountId);
   const g = lineGain(l), c = lineCost(l);
@@ -393,7 +401,7 @@ function lineRow(l) {
   const sub = isCashLike(l) ? `${where} · ${esc(t(l.envelope || ''))}` : l.estimateFromAmount ? `${where} · ${t('{x} investis', { x: eur(l.cost) })}`
     : `${where} · ${tn(l.qty, '{n} part', '{n} parts', { n: qtyShort(l.qty) })}${l.qtyEstimated ? ' ' + t('(estim.)') : ''}${l.pending ? ' · ' + t('{x} en attente', { x: eur(l.pending, 0) }) : ''}`;
   return `<button class="line" data-action="open-line" data-id="${esc(l.id)}">
-    <span class="mono t-${esc(l.type)}">${esc(initials(shortName(l)))}</span>
+    ${badge(badgeKind(l))}
     <span class="n">${esc(shortName(l))}${stale ? `<span class="badge warn">${t('cours ancien')}</span>` : ''}</span><span class="v">${eur(lineValue(l))}</span>
     <span class="s">${sub}</span>
     ${lineMetric(l)}
@@ -2089,6 +2097,7 @@ document.addEventListener('click', async e => {
   switch (a) {
     case 'range': ui.range = v; render(); break;
     case 'filter': ui.filter = v; render(); break;
+    case 'sort': ui.sort = v; if (v !== 'value') ui.metric = v; render(); break;
     case 'fold': { const id = b.dataset.id; if (!ui.unfolded.delete(id)) ui.unfolded.add(id); render(); break; }
     case 'group': ui.group = v; render(); break;
     case 'env-lines': ui.filter = v; render(); $('#lines')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break;
