@@ -15,7 +15,7 @@ import { totals, staleLines, lookthrough, DIRECT, heldLines, isHeld, lineComposi
 import { libraryFor, libraryChoices, SECTORS, COMPOSITION_NOTE, setFetchedLibrary, wantsComposition } from './library.js';
 import { lineChart, hoverText } from './chart.js';
 
-const VERSION = '1.16.0';
+const VERSION = '1.17.0';
 let data = load();
 const ui = {
   tab: 'patrimoine', range: '1A', scope: 'all', metric: 'pct', sort: 'value', filter: 'all', group: 'accounts', unfolded: new Set(), analyse: 'sectors', server: 'unknown', busy: false, progress: '', lineRange: '1A',
@@ -2186,6 +2186,39 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetStack.length) sheetStack[sheetStack.length - 1].close(); });
 window.addEventListener('hashchange', route);
+// Swipe left or right on a phone to move to the next or previous word of the tab row (not Réglages).
+// Ignored where the finger already does something sideways: the chart, sliders, fields,
+// open sheets, rows that scroll horizontally, and the screen edges (the browser's back gesture).
+let swipe = null;
+function scrollsSideways(el) {
+  for (let n = el; n && n !== document.body; n = n.parentElement) {
+    if (n.scrollWidth > n.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true;
+  }
+  return false;
+}
+document.addEventListener('touchstart', e => {
+  swipe = null;
+  if (e.touches.length !== 1 || isWide() || sheetStack.length || ui.section) return;
+  const p = e.touches[0], el = e.target;
+  if (p.clientX < 24 || p.clientX > window.innerWidth - 24) return;
+  if (!el.closest || !el.closest('#view') || el.closest('svg, .chart, input, textarea, select, [contenteditable]') || scrollsSideways(el)) return;
+  swipe = { x: p.clientX, y: p.clientY, t: Date.now() };
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  const s = swipe; swipe = null;
+  if (!s || sheetStack.length) return;
+  const p = e.changedTouches[0], dx = p.clientX - s.x, dy = p.clientY - s.y;
+  if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.5 || Date.now() - s.t > 800) return;
+  const order = [...document.querySelectorAll('.topbar .tabbar [data-tab]')].map(b => b.dataset.tab);
+  const i = order.indexOf(ui.tab), j = i + (dx < 0 ? 1 : -1);
+  if (i < 0 || j < 0 || j >= order.length) return;
+  go(order[j]);
+  const v = $('#view'); if (!v) return;
+  v.classList.remove('enter-left', 'enter-right'); void v.offsetWidth;
+  v.classList.add(dx < 0 ? 'enter-left' : 'enter-right');
+}, { passive: true });
+document.addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
+document.addEventListener('animationend', e => { if (e.target.id === 'view') e.target.classList.remove('enter-left', 'enter-right'); });
 let wasWide = isWide();
 window.addEventListener('resize', () => { const w = isWide(); if (w !== wasWide) { wasWide = w; render(); } else if (ui.tab === 'patrimoine') after.patrimoine(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);

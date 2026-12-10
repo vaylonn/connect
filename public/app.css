@@ -599,3 +599,11 @@ textarea.input.plain { font-family: inherit; font-size: 16px; min-height: 72px; 
 .title.empty-title { text-align: center !important; margin: 6px auto 4px !important; }
 .card.price-card { margin: 0 0 14px !important; padding: 0 !important; }
 .ids-line { margin: -8px 0 10px !important; }
+
+/* Tab change by swipe: the new tab slides in from the side the finger went to */
+#view.enter-left { animation: enter-left .22s ease-out; }
+#view.enter-right { animation: enter-right .22s ease-out; }
+.main:has(> #view.enter-left, > #view.enter-right) { overflow-x: clip; }
+@keyframes enter-left { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes enter-right { from { transform: translateX(-28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #view.enter-left, #view.enter-right { animation: none; } }

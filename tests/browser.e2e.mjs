@@ -167,6 +167,31 @@ test('Réglages: opened from the profile initial, one page per section, back ret
   await done();
 });
 
+test('phone: a sideways swipe moves along the tab row, but not on the chart', async () => {
+  const { page, done } = await open({ demo: true });
+  const swipe = (x0, x1, y) => page.evaluate(([x0, x1, y]) => {
+    const el = document.elementFromPoint(x0, y);
+    const at = x => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+    el.dispatchEvent(new TouchEvent('touchstart', { touches: [at(x0)], changedTouches: [at(x0)], bubbles: true }));
+    el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [at(x1)], bubbles: true }));
+  }, [x0, x1, y]).then(() => page.waitForTimeout(300));
+  const hash = () => new URL(page.url()).hash;
+  const chart = await page.locator('#view svg').first().boundingBox();
+  await swipe(300, 100, chart.y + chart.height / 2);
+  assert.equal(hash(), '', 'the chart keeps its own finger');
+  await swipe(100, 300, 700);
+  assert.equal(await page.locator('.tabbar [aria-current="page"]').getAttribute('data-tab'), 'patrimoine', 'nothing before the first tab');
+  await swipe(300, 100, 700);
+  assert.equal(hash(), '#analyse');
+  await swipe(300, 100, 400);
+  assert.equal(hash(), '#historique');
+  await swipe(100, 300, 400);
+  assert.equal(hash(), '#analyse');
+  await swipe(300, 290, 400);
+  assert.equal(hash(), '#analyse', 'a short move is not a swipe');
+  await done();
+});
+
 test('language: device language, then a manual choice that sticks', async () => {
   const { page, done } = await open({ locale: 'en-US', demo: true });
   assert.deepEqual(await page.locator('.tabbar .lbl').allInnerTexts(), ['Net worth', 'Analysis', 'History', 'Holdings', 'Simulate']);
