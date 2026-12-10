@@ -15,7 +15,7 @@ import { totals, staleLines, lookthrough, DIRECT, heldLines, isHeld, lineComposi
 import { libraryFor, libraryChoices, SECTORS, COMPOSITION_NOTE, setFetchedLibrary, wantsComposition } from './library.js';
 import { lineChart, hoverText } from './chart.js';
 
-const VERSION = '1.15.0';
+const VERSION = '1.15.1';
 let data = load();
 const ui = {
   tab: 'patrimoine', range: '1A', scope: 'all', metric: 'pct', sort: 'value', filter: 'all', group: 'accounts', unfolded: new Set(), analyse: 'sectors', server: 'unknown', busy: false, progress: '', lineRange: '1A',
@@ -160,7 +160,7 @@ function viewHome() {
   const chart = `<section class="chart-card" aria-label="${t('Évolution')}">
     <div class="chips periods" role="group" aria-label="${t('Période')}">${['1M', '6M', '1A', 'Tout'].map(r => `<button class="chip" data-action="range" data-v="${r}" aria-pressed="${ui.range === r}">${t(r)}</button>`).join('')}</div>
     <div class="chart-host" id="chart-host"></div>
-    <div class="legend"><span><i></i>${t('Valeur')}</span><span><i class="dash"></i>${t('Montant investi')}</span></div>
+    <div class="legend"><span><i></i>${t('Valeur')}</span><span><i class="dash"></i>${t('Montant investi')}</span><span><i class="dot"></i>${t('Début de période')}</span></div>
     ${Object.keys(data.priceHistory || {}).length ? '' : `<div class="chart-note">${t('Courbe reconstruite à partir des prix de vos transactions. Actualisez les cours pour un historique complet.')}</div>`}
   </section>`;
   // Accounts and envelopes share the same spot: a switch goes from one to the other.
@@ -1267,7 +1267,7 @@ function priceSection(l) {
   return `<section class="card chart-card price-card">
     <div class="chart-hover" data-lhover></div><div class="chart-host" data-lhost></div>
     <div class="chips periods" role="group" aria-label="${t('Période')}">${LRANGES.map(([k]) => `<button class="chip" data-lrange="${k}" aria-pressed="${ui.lineRange === k}">${t(k)}</button>`).join('')}</div>
-    <div class="legend"><span><i></i>${t('Cours|prix')}</span><span><i class="dash"></i>${t('Prix de revient')}</span></div>
+    <div class="legend"><span><i></i>${t('Cours|prix')}</span><span><i class="dash"></i>${t('Prix de revient')}</span><span><i class="dot"></i>${t('Début de période')}</span></div>
     <div class="chart-note">${t('Source : Yahoo Finance ({x}), en euros.', { x: esc(l.ticker) })}</div></section>`;
 }
 function drawLineChart(sh, l) {
