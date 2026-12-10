@@ -303,8 +303,9 @@ test('PEA 5-year reminder, chart of one account, anonymous view to share', async
   assert.equal(await page.locator('.hero .scope-label').innerText(), 'Trade Republic PEA');
   assert.notEqual(await total(page), whole, 'the big figure is the account’s value');
   assert.match(await page.locator('#delta').innerText(), /sur 1 an · hors versements/);
-  // The legend names the three lines: value, amount invested, and the dotted level where the period starts
-  assert.equal(await page.locator('.chart-card .legend').first().innerText(), 'Valeur\nMontant investi\nDébut de période');
+  // Two lines only: the value and the amount invested, both in the legend
+  assert.equal(await page.locator('#chart-host svg line.baseline').count(), 0);
+  assert.equal(await page.locator('.chart-card .legend').first().innerText(), 'Valeur\nMontant investi');
   // A finger on the chart shows that day's value and date in the big figure, until it leaves
   const box = await page.locator('#chart-host svg').boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.waitForTimeout(100);

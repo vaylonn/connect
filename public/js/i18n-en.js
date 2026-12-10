@@ -86,7 +86,6 @@ export const EN = {
   'Période': 'Period',
   'Valeur': 'Value',
   'Montant investi': 'Amount invested',
-  'Début de période': 'Start of period',
   'investi {x}': 'invested {x}',
   'Courbe reconstruite à partir des prix de vos transactions. Actualisez les cours pour un historique complet.': 'Chart rebuilt from your transaction prices. Refresh prices for a full history.',
   'Pas encore assez d’historique pour tracer une courbe.': 'Not enough history yet to draw a chart.',

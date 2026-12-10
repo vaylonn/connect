@@ -20,9 +20,8 @@ export function lineChart(host, points, { onHover } = {}) {
   const x = d => pad.l + (W - pad.l - pad.r) * ((new Date(d).getTime() - t0) / ((t1 - t0) || 1));
   const y = v => pad.t + (H - pad.t - pad.b) * (1 - (v - min) / ((max - min) || 1));
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'chart', role: 'img', 'aria-label': t('Évolution du patrimoine') });
-  // No grid, axes or fill: the line, the amount invested, and a dotted level where the period starts.
+  // No grid, axes or fill: the line and the amount invested.
   // Dates and amounts show on hover (onHover).
-  svg.append(el('line', { x1: pad.l, x2: W - pad.r, y1: y(points[0].value), y2: y(points[0].value), class: 'baseline' }));
   const path = key => points.map((p, i) => (i ? 'L' : 'M') + x(p.d).toFixed(1) + ' ' + y(p[key]).toFixed(1)).join(' ');
   svg.append(el('path', { d: path('invested'), class: 'line-invested', fill: 'none' }));
   svg.append(el('path', { d: path('value'), class: 'line-value', fill: 'none' }));
