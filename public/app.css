@@ -285,10 +285,10 @@ body.has-dock .main { padding-bottom: calc(var(--dock-h) + 40px + env(safe-area-
 .tile.c-ink { background: var(--ink); color: var(--bg); }
 .tile.c-orange { background: var(--orange); } .tile.c-blue { background: var(--blue); } .tile.c-pink { background: var(--pink); color: #1A1613; }
 .tile.c-lilac { background: var(--lilac); color: #1A1613; } .tile.c-green { background: var(--green); }
-.acc .name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.acc .val { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
-.acc .sub { color: var(--muted); font-size: 12.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.acc .share { color: var(--muted); font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.acc .name { font-size: 14px; line-height: 20px; font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc .val { font-size: 15px; line-height: 20px; font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; }
+.acc .sub { color: var(--muted); font-size: 12px; line-height: 18px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc .share { color: var(--muted); font-size: 12px; line-height: 18px; text-align: right; font-variant-numeric: tabular-nums; }
 .segs { display: none; grid-column: 2 / -1; grid-template-columns: repeat(20, 1fr); gap: 3px; margin-top: 8px; }
 .segs i { height: 7px; border-radius: 2px; background: var(--bar); }
 .segs i.on.c-ink { background: var(--ink); } .segs i.on.c-orange { background: var(--orange); } .segs i.on.c-blue { background: var(--blue); }
@@ -319,13 +319,13 @@ body.has-dock .main { padding-bottom: calc(var(--dock-h) + 40px + env(safe-area-
 .line .mono.t-fonds { background: color-mix(in srgb, var(--lilac) 22%, var(--surface)); }
 .line .mono.t-immo { background: color-mix(in srgb, var(--orange) 14%, var(--bg-2)); }
 .line .mono.t-structure { background: color-mix(in srgb, var(--blue) 10%, var(--bg-2)); }
-.line .n { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.line .s { color: var(--muted); font-size: 12.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.line .v { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.line .n { font-size: 14px; line-height: 20px; font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.line .s { color: var(--muted); font-size: 12px; line-height: 18px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.line .v { font-size: 15px; line-height: 20px; font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; }
 .line .g .arrow, .mover .arrow { font-size: 9px; vertical-align: 1px; }
 .section-head .picks { display: flex; gap: 14px; min-width: 0; }
 .metric .scope-label { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
-.line .g { font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.line .g { font-size: 12px; line-height: 18px; text-align: right; font-variant-numeric: tabular-nums; }
 .badge { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 6px; border-radius: 6px; background: var(--bg-2); color: var(--muted); vertical-align: 1px; margin-left: 6px; }
 .badge.warn { background: color-mix(in srgb, var(--neg) 14%, transparent); color: var(--neg); }
 
