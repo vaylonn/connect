@@ -263,6 +263,8 @@ body.has-dock .main { padding-bottom: calc(var(--dock-h) + 40px + env(safe-area-
 .chart-tip .tip-d { color: #CCCCCC; font-size: 10px; margin-bottom: 2px; }
 .chart-tip .tip-r { display: flex; justify-content: space-between; gap: 12px; }
 .chart-tip .tip-r span:first-child { color: #CCCCCC; }
+.chart-tip .tip-g.pos { color: #2FD27A; }
+.chart-tip .tip-g.neg { color: #FF6B5E; }
 .chart-periods { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 0; }
 .chart-periods .periods { margin-left: -10px; } /* the first period's text lines up with the page's left edge */
 #lines > .section-head:first-child { margin-top: 8px; } /* holdings right under the chart */
