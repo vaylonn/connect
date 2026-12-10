@@ -304,6 +304,13 @@ body.has-dock .main { padding-bottom: calc(var(--dock-h) + 40px + env(safe-area-
 .line:first-child { border-top: 0; }
 .line:hover .n { text-decoration: underline; text-underline-offset: 3px; }
 .line .mono { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; grid-row: span 2; background: var(--bg-2); color: var(--ink-2); letter-spacing: -.02em; }
+/* Envelope badges (Juice direction): rounded squares with an icon */
+.line .mono.b-pea, .line .mono.b-cto, .line .mono.b-crypto, .line .mono.b-livret { width: 38px; height: 38px; border-radius: 11px; margin: 2px; }
+.mono svg { width: 18px; height: 18px; }
+.line .mono.b-pea { background: #3D8E52; color: #E6F2E9; }
+.line .mono.b-cto { background: #A4A4A4; color: #F2F2F2; }
+.line .mono.b-crypto { background: #B6A26A; color: #F4F0DF; }
+.line .mono.b-livret { background: var(--bg); border: 1px solid var(--line); color: var(--ink); }
 .line .mono.t-etf { background: color-mix(in srgb, var(--lilac) 35%, var(--surface)); }
 .line .mono.t-action { background: color-mix(in srgb, var(--blue) 18%, var(--surface)); }
 .line .mono.t-crypto { background: color-mix(in srgb, var(--orange) 22%, var(--surface)); }

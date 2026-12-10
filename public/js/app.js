@@ -44,6 +44,10 @@ const ICONS = {
   nuage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5a4.5 4.5 0 1 1 .9-8.9 6 6 0 0 1 11.6 1.9 3.5 3.5 0 0 1-1.5 7z"/></svg>',
   cours: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
   profil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></svg>',
+  bpea: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>',
+  blivret: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 3 8 21 8 12 3"/><line x1="6" y1="11" x2="6" y2="18"/><line x1="12" y1="11" x2="12" y2="18"/><line x1="18" y1="11" x2="18" y2="18"/><line x1="3" y1="20" x2="21" y2="20"/></svg>',
+  bcto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 14 15 20 7"/><polyline points="15 7 20 7 20 12"/></svg>',
+  bcrypto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h6a3 3 0 0 1 0 6H8z"/><path d="M8 11h7a3 3 0 0 1 0 6H8z"/><line x1="10" y1="3" x2="10" y2="21"/><line x1="14" y1="3" x2="14" y2="5"/><line x1="14" y1="17" x2="14" y2="21"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
   refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/></svg>',
@@ -364,7 +368,7 @@ function projectsRow(grp) {
   const rate = w > 0 ? rated.reduce((s, l) => s + l.project.rate * lineValue(l), 0) / w : null;
   const name = acc?.name || t('Immobilier participatif');
   return `<button class="line fold" data-action="fold" data-id="${esc(grp.accountId)}" aria-expanded="${open}">
-    <span class="mono t-immo">${esc(initials(name))}</span>
+    ${badge('cto')}
     <span class="n">${esc(name)}<span class="caret" aria-hidden="true">›</span></span><span class="v">${eur(grp.value)}</span>
     <span class="s">${sub}</span>
     <span class="g ${rate != null ? 'muted' : cost > 0 && Math.abs(gain / cost) >= 0.0005 ? (gain > 0 ? 'pos' : 'neg') : 'muted'}">${rate != null ? t('{x} par an', { x: pct(rate, 1) }) : cost > 0 ? signedPct(gain / cost) : ''}</span>
@@ -388,6 +392,14 @@ function lineMetric(l) {
   const arrow = cls === 'muted' ? '' : `<span class="arrow" aria-hidden="true">${g > 0 ? '▲' : '▼'}</span> `;
   return `<span class="g ${cls}">${arrow}${ui.metric === 'eur' ? signedEur(g) : pct(Math.abs(g / c))}</span>`;
 }
+// A holding's badge (Juice direction): a small rounded square with an icon for its kind of envelope
+function badgeKind(l) {
+  if (l.type === 'crypto' || l.envelope === 'Crypto') return 'crypto';
+  if (isCashLike(l)) return 'livret';
+  if (l.envelope === 'PEA') return 'pea';
+  return 'cto';
+}
+const badge = kind => `<span class="mono b-${kind}" aria-hidden="true">${ICONS['b' + kind]}</span>`;
 function lineRow(l) {
   const acc = accById(l.accountId);
   const g = lineGain(l), c = lineCost(l);
@@ -396,7 +408,7 @@ function lineRow(l) {
   const sub = isCashLike(l) ? `${where} · ${esc(t(l.envelope || ''))}` : l.estimateFromAmount ? `${where} · ${t('{x} investis', { x: eur(l.cost) })}`
     : `${where} · ${tn(l.qty, '{n} part', '{n} parts', { n: qtyShort(l.qty) })}${l.qtyEstimated ? ' ' + t('(estim.)') : ''}${l.pending ? ' · ' + t('{x} en attente', { x: eur(l.pending, 0) }) : ''}`;
   return `<button class="line" data-action="open-line" data-id="${esc(l.id)}">
-    <span class="mono t-${esc(l.type)}">${esc(initials(shortName(l)))}</span>
+    ${badge(badgeKind(l))}
     <span class="n">${esc(shortName(l))}${stale ? `<span class="badge warn">${t('cours ancien')}</span>` : ''}</span><span class="v">${eur(lineValue(l))}</span>
     <span class="s">${sub}</span>
     ${lineMetric(l)}
