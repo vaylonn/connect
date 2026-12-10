@@ -80,6 +80,10 @@ body.has-dock .main { padding-bottom: calc(var(--dock-h) + 40px + env(safe-area-
   /* Its own compositing layer: iOS Safari otherwise paints scrolled content (the chart's pills) over the sticky bar */
   transform: translateZ(0); -webkit-backface-visibility: hidden; backface-visibility: hidden;
 }
+/* The bar's background spans the full width (the chart and the filter rows reach the screen's edges, past the
+   page padding) and fades out below it, so nothing scrolled shows beside or just under the section words */
+.topbar::before { content: ""; position: absolute; top: 0; bottom: 0; left: -16px; right: -16px; background: var(--bg); z-index: -1; pointer-events: none; }
+.topbar::after { content: ""; position: absolute; top: 100%; left: -16px; right: -16px; height: 14px; background: linear-gradient(var(--bg), transparent); pointer-events: none; }
 .avatar {
   width: 42px; height: 42px; border-radius: 50%; border: 0; display: grid; place-items: center; flex: none;
   background: var(--bg-2); color: var(--ink); font-family: var(--sans); font-size: 16px; font-weight: 600;
@@ -120,6 +124,7 @@ body.has-dock .main { padding-bottom: calc(var(--dock-h) + 40px + env(safe-area-
   .side-foot .avatar { width: 36px; height: 36px; font-size: 15px; }
   .tabbar { display: none !important; }
   .topbar { justify-content: flex-end; padding-block: 0 6px; position: static; margin: 0; }
+  .topbar::before, .topbar::after { display: none; }
   .topbar .avatar, .topbar .wordmark { display: none; }
   .refresh-btn.top .r-short { display: none; }
   .refresh-btn.top .r-long { display: inline; }
