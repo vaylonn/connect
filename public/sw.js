@@ -4,7 +4,7 @@ const CACHE = 'carnet-v1.16.0';
 const SHELL = [
   './', 'index.html', 'app.css', 'manifest.webmanifest',
   'js/app.js', 'js/format.js', 'js/store.js', 'js/importer.js', 'js/importer-linxea.js', 'js/xlsx.js', 'js/importer-ce.js', 'js/pdf.js', 'js/importer-bricks.js', 'js/compute.js', 'js/library.js', 'js/chart.js', 'js/sync.js', 'js/i18n.js', 'js/i18n-en.js',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.svg',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.svg', 'fonts/inter-latin.woff2', 'fonts/inter-latin-ext.woff2',
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
