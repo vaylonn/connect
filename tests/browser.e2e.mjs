@@ -133,7 +133,7 @@ test('accounts, backup, wipe and restore', async () => {
   await page.locator('.sheet button[type=submit]').click(); await page.waitForTimeout(400);
   await tab(page, 'patrimoine');
   const before = await total(page);
-  assert.match(before, /3 234,56/);
+  assert.match(before, /^2 000,00/, 'the savings book stays out of the home total');
   await section(page, 'import');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Exporter en clair' }).click()]);
   const file = join(TMP, 'sauvegarde.json'); await dl.saveAs(file);
@@ -196,7 +196,7 @@ test('language: device language, then a manual choice that sticks', async () => 
   const { page, done } = await open({ locale: 'en-US', demo: true });
   assert.deepEqual(await page.locator('.tabbar .lbl').allInnerTexts(), ['Net worth', 'Analysis', 'History', 'Holdings', 'Simulate']);
   assert.equal(await page.locator('.topbar .avatar').getAttribute('aria-label'), 'Settings');
-  assert.match(await total(page), /^12,985\.20/);
+  assert.match(await total(page), /^8,785\.20/, 'the demo’s savings book is out of the home total');
   await section(page, 'preferences');
   await page.locator('[data-action="lang"][data-v="fr"]').click(); await page.waitForTimeout(200);
   await page.reload(); await page.waitForTimeout(300);
@@ -236,11 +236,11 @@ test('old backup files restore through the app: replace, add, encrypted', async 
   const fx = name => join(ROOT, 'tests/fixtures', name);
   const { page, done } = await open();
   await pick(page, page.getByRole('button', { name: 'Restaurer une sauvegarde' }), fx('backup-v1.0.json'));
-  assert.match(await total(page), /^1 570,00/, 'empty device: the v1.0 file replaces directly');
+  assert.match(await total(page), /^70,00/, 'empty device: the v1.0 file replaces directly (its savings book stays out of the home total)');
   await section(page, 'import');
   await pick(page, page.locator('#view [data-action="pick-backup"]'), fx('partial-accounts.json'));
   await page.locator('.sheet [data-choice="merge"]').click(); await page.waitForTimeout(400);
-  assert.match(await total(page), /^4 070,00/, 'the partial file adds its account');
+  assert.match(await total(page), /^2 570,00/, 'the partial file adds its account');
   await section(page, 'import');
   await pick(page, page.locator('#view [data-action="pick-backup"]'), fx('backup-v1.3-encrypted.json'));
   await page.fill('#pp1', 'phrase de test des sauvegardes'); await page.locator('.sheet button[type=submit]').click();
@@ -417,11 +417,16 @@ test('Caisse d’Épargne: the statement’s balances, in place of the accounts 
   assert.match(await page.locator('.sheet.open').innerText(), /Non importés : Pret Immobilier/);
   assert.match(await page.locator('label.check').innerText(), /Fusionner avec les comptes saisis à la main : Livret A/);
   await page.locator('.sheet [data-ok]').click(); await page.waitForTimeout(500);
-  // 9 000 entered today is more recent than the statement's 10 000: it stays, counted once
-  assert.match(await total(page), /^11 500,50/, 'and the current account’s cash is left out by default');
+  // Savings books stay out of the home total; the current account's cash is left out by default
+  assert.match(await total(page), /^0,00/);
+  const fold = page.locator('#lines .line.fold', { hasText: 'Livrets' });
+  assert.match(await fold.innerText(), /2 livrets/, 'the savings books fold into one row of the lines');
+  await fold.click(); await page.waitForTimeout(200);
+  assert.equal(await page.locator('#lines .fold-lines .line').count(), 2);
   assert.equal(await page.locator('.acc', { hasText: 'Livret A' }).count(), 1);
   await page.locator('[data-action="group"][data-v="envelopes"]').click(); await page.waitForTimeout(200);
   assert.doesNotMatch(await page.locator('.accounts').innerText(), /Espèces/);
+  // 9 000 entered today is more recent than the statement's 10 000: it stays, counted once
   assert.match(await page.locator('.accounts').innerText(), /Livrets[\s\S]*11\s501\s€/);
   const body = await page.evaluate(() => localStorage.getItem('carnet:data:v1'));
   assert.ok(!/01234567890|CAMILLE|BOULANGERIE/.test(body), 'no account number, name or operation stored');

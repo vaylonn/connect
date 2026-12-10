@@ -181,9 +181,9 @@ function viewHome() {
 }
 const bigHtml = v => { const p = bigParts(v); return `<span>${p.int}<span class="dec">${p.sep}${p.dec}</span></span><span class="unit">€</span>`; };
 // Value of what the chart shows now: everything, one account or one envelope
-function scopeValue() { const keep = scopeKeep(); return heldLines(data).filter(l => !keep || keep(l)).reduce((s, l) => s + lineValue(l), 0); }
+function scopeValue() { const keep = chartKeep(); return heldLines(data).filter(l => !keep || keep(l)).reduce((s, l) => s + lineValue(l), 0); }
 function scopeGain() {
-  const keep = scopeKeep();
+  const keep = chartKeep();
   const ls = heldLines(data).filter(l => (!keep || keep(l)) && !isCashLike(l));
   const c = ls.reduce((s, l) => s + lineCost(l), 0);
   return { gain: ls.reduce((s, l) => s + lineValue(l), 0) - c, cost: c };
@@ -195,6 +195,10 @@ function scopeKeep() {
   if (k === 'env') return l => (l.envelope || 'Autre') === v;
   ui.scope = 'all'; return null;
 }
+// The home figure and chart leave savings books out of « Patrimoine total » (they stay in the lines,
+// folded into one row); choosing their envelope or account in the select shows them.
+const isSavings = l => l.type === 'livret';
+const chartKeep = () => scopeKeep() || (l => !isSavings(l));
 // A select shows its widest option's width: the visible title is a label, the select lies over it.
 function scopeLabel() {
   scopeKeep();
@@ -211,7 +215,7 @@ function scopeOptions() {
 const RANGE_WORDS = { '1M': 'sur 1 mois', '6M': 'sur 6 mois', '1A': 'sur 1 an' };
 after.patrimoine = () => {
   const host = $('#chart-host'); if (!host) return;
-  const pts_ = buildHistory(data, new Date(), scopeKeep());
+  const pts_ = buildHistory(data, new Date(), chartKeep());
   const days = { '1M': 31, '6M': 183, '1A': 366, 'Tout': 1e6 }[ui.range];
   const from = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
   const shown = pts_.filter(p => p.d >= from);
@@ -321,14 +325,16 @@ function linesSection() {
 
 // Crowdfunding projects (type immo) fold into one row per account, unfolded on demand:
 // a dozen small Bricks projects would otherwise fill the list.
+// Savings books (type livret) fold the same way, all accounts together.
 function foldProjects(ls) {
+  const key = l => l.type === 'immo' ? l.accountId : isSavings(l) ? 'livrets' : '';
   const by = new Map();
-  for (const l of ls) if (l.type === 'immo') by.set(l.accountId, [...by.get(l.accountId) || [], l]);
+  for (const l of ls) if (key(l)) by.set(key(l), [...by.get(key(l)) || [], l]);
   const out = [];
   for (const l of ls) {
-    const g = l.type === 'immo' && by.get(l.accountId);
+    const g = key(l) && by.get(key(l));
     if (!g || g.length < 2) out.push(l);
-    else if (g[0] === l) out.push({ accountId: l.accountId, lines: g, value: g.reduce((s, x) => s + lineValue(x), 0) });
+    else if (g[0] === l) out.push({ key: key(l), accountId: l.accountId, savings: isSavings(l), lines: g, value: g.reduce((s, x) => s + lineValue(x), 0) });
   }
   return out;
 }
@@ -344,6 +350,7 @@ function sortLines(items) {
   });
 }
 function projectsRow(grp) {
+  if (grp.savings) return savingsRow(grp);
   const acc = accById(grp.accountId);
   const open = ui.unfolded.has(grp.accountId);
   const cost = grp.lines.reduce((s, l) => s + lineCost(l), 0), gain = grp.lines.reduce((s, l) => s + lineGain(l), 0);
@@ -358,6 +365,16 @@ function projectsRow(grp) {
     <span class="n">${esc(name)}<span class="caret" aria-hidden="true">›</span></span><span class="v">${eur(grp.value)}</span>
     <span class="s">${sub}</span>
     <span class="g ${rate != null ? 'muted' : cost > 0 && Math.abs(gain / cost) >= 0.0005 ? (gain > 0 ? 'pos' : 'neg') : 'muted'}">${rate != null ? t('{x} par an', { x: pct(rate, 1) }) : cost > 0 ? signedPct(gain / cost) : ''}</span>
+  </button>${open ? `<div class="fold-lines">${grp.lines.map(lineRow).join('')}</div>` : ''}`;
+}
+
+function savingsRow(grp) {
+  const open = ui.unfolded.has(grp.key);
+  return `<button class="line fold" data-action="fold" data-id="${esc(grp.key)}" aria-expanded="${open}">
+    ${badge('livret')}
+    <span class="n">${t('Livrets')}<span class="caret" aria-hidden="true">›</span></span><span class="v">${eur(grp.value)}</span>
+    <span class="s">${tn(grp.lines.length, '{n} livret', '{n} livrets')} · ${t('hors total')}</span>
+    <span class="g muted"></span>
   </button>${open ? `<div class="fold-lines">${grp.lines.map(lineRow).join('')}</div>` : ''}`;
 }
 
