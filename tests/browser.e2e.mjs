@@ -312,6 +312,7 @@ test('PEA 5-year reminder, chart of one account, anonymous view to share', async
   assert.equal(await page.locator('.milestone-hint').count(), 0, 'the PEA opened in 2025: nothing to say yet');
   // First deposit five years ago minus a month: the reminder shows, once
   const d = new Date(); d.setUTCFullYear(d.getUTCFullYear() - 5); d.setUTCDate(d.getUTCDate() + 30);
+  await page.locator('[data-action="group"][data-v="accounts"]').click(); await page.waitForTimeout(200);
   await page.locator('.acc', { hasText: 'Trade Republic PEA' }).click(); await page.waitForSelector('.sheet.open');
   assert.match(await page.locator('.sheet').innerText(), /à partir du 2 janv\. 2030/);
   await page.locator('.sheet [data-act="edit"]').click(); await page.waitForSelector('#ac-open');
@@ -330,6 +331,7 @@ test('PEA 5-year reminder, chart of one account, anonymous view to share', async
   assert.match(await page.locator('#delta').innerText(), /sur 1 an · hors versements/);
   // A finger on the chart shows that day's value and date in the big figure, until it leaves
   const box = await page.locator('#chart-host svg').boundingBox();
+  assert.equal(await page.locator('.chart .baseline').count(), 0, 'no start-of-period line');
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.waitForTimeout(100);
   assert.match(await page.locator('#delta').innerText(), /\d{4}/, 'the date of the point');
   await page.mouse.move(box.x + box.width / 2, box.y - 60); await page.waitForTimeout(100);
@@ -374,6 +376,9 @@ test('Linxea: the guide, the workbook, and the contract in every view', async ()
   assert.equal(await page.locator('.sheet .holding').count(), 6);
   await page.locator('.sheet [data-ok]').click(); await page.waitForTimeout(500);
   assert.match(await total(page), /^2 665,6/);
+  assert.equal(await page.locator('.breakdown .chip').first().getAttribute('data-v'), 'envelopes', 'Répartition opens on the envelopes');
+  assert.equal(await page.locator('.accounts .acc .mono.b-cto').count(), 1, 'each envelope has its logo');
+  await page.locator('[data-action="group"][data-v="accounts"]').click(); await page.waitForTimeout(200);
   assert.match(await page.locator('.acc').innerText(), /Assurance-vie[\s\S]*Linxea Spirit 2/);
   // A fund: its category, Linxea's price and the fund's own performance
   await page.locator('#lines .line', { hasText: 'Amundi Core S&P 500' }).click(); await page.waitForSelector('.sheet.open');
@@ -423,6 +428,7 @@ test('Caisse d’Épargne: the statement’s balances, in place of the accounts 
   assert.match(await fold.innerText(), /2 livrets/, 'the savings books fold into one row of the lines');
   await fold.click(); await page.waitForTimeout(200);
   assert.equal(await page.locator('#lines .fold-lines .line').count(), 2);
+  await page.locator('[data-action="group"][data-v="accounts"]').click(); await page.waitForTimeout(200);
   assert.equal(await page.locator('.acc', { hasText: 'Livret A' }).count(), 1);
   await page.locator('[data-action="group"][data-v="envelopes"]').click(); await page.waitForTimeout(200);
   assert.doesNotMatch(await page.locator('.accounts').innerText(), /Espèces/);
@@ -448,6 +454,7 @@ test('Bricks: the BricksBoard file, the projects and the wallet’s operations',
   assert.equal(await page.locator('.sheet .holding').count(), 4);
   await page.locator('.sheet [data-ok]').click(); await page.waitForTimeout(500);
   assert.match(await total(page), /^400,00/, 'the wallet’s cash is left out by default');
+  await page.locator('[data-action="group"][data-v="accounts"]').click(); await page.waitForTimeout(200);
   assert.match(await page.locator('.acc').innerText(), /Immobilier participatif[\s\S]*Bricks/);
   // The projects fold into one row on the home screen, unfolded on a tap
   assert.equal(await page.locator('#lines .line', { hasText: 'Hôtel du Port' }).count(), 0);
