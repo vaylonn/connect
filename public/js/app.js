@@ -15,10 +15,10 @@ import { totals, staleLines, lookthrough, DIRECT, heldLines, isHeld, lineComposi
 import { libraryFor, libraryChoices, SECTORS, COMPOSITION_NOTE, setFetchedLibrary, wantsComposition } from './library.js';
 import { lineChart, hoverText } from './chart.js';
 
-const VERSION = '1.17.0';
+const VERSION = '1.18.0';
 let data = load();
 const ui = {
-  tab: 'patrimoine', range: '1A', scope: 'all', metric: 'pct', sort: 'value', filter: 'all', group: 'accounts', unfolded: new Set(), analyse: 'sectors', server: 'unknown', busy: false, progress: '', lineRange: '1A',
+  tab: 'patrimoine', range: '1A', scope: 'all', metric: 'pct', sort: 'value', filter: 'all', group: 'envelopes', unfolded: new Set(), analyse: 'sectors', server: 'unknown', busy: false, progress: '', lineRange: '1A',
   hist: { kind: 'all', acc: 'all', q: '', limit: 150 },
   sim: { mode: 'buy', lineId: '', newIsin: '', newName: '', accountId: '', by: 'amount', amount: '1000', qty: '', price: '', fees: '1', useCash: true },
   reb: { amount: '500', sell: false },
@@ -173,7 +173,7 @@ function viewHome() {
   // Accounts and envelopes share the same spot: a switch goes from one to the other.
   const groups = ui.group === 'envelopes' ? tot.envelopes.filter(e => e.value > 0).map(envelopeCard) : tot.accounts.map(accountCard);
   const accounts = `<div class="breakdown"><div class="section-head mid"><h2>${t('Répartition')}</h2>
-      <div class="chips" role="group" aria-label="${t('Regrouper par')}">${[['accounts', 'Comptes'], ['envelopes', 'Enveloppes']].map(([k, l]) => `<button class="chip" data-action="group" data-v="${k}" aria-pressed="${ui.group === k}">${t(l)}</button>`).join('')}</div></div>
+      <div class="chips" role="group" aria-label="${t('Regrouper par')}">${[['envelopes', 'Enveloppes'], ['accounts', 'Comptes']].map(([k, l]) => `<button class="chip" data-action="group" data-v="${k}" aria-pressed="${ui.group === k}">${t(l)}</button>`).join('')}</div></div>
     <div class="accounts">${groups.join('') || `<p class="muted">${t(ui.group === 'envelopes' ? 'Aucune ligne.' : 'Aucun compte.')}</p>`}</div></div>`;
   const lines = linesSection();
   if (isWide()) return `<div class="grid-home"><div class="col">${hero}${chart}${lines}</div><div class="col">${stale}${accounts}</div></div>`;
@@ -289,7 +289,7 @@ function accountCard(a) {
   const acc = a.account;
   const on = Math.round(a.share * 20);
   return `<button class="acc" data-action="open-account" data-id="${esc(acc.id)}">
-    <span class="tile c-${esc(acc.color || 'ink')}">${esc(initials(acc.name))}</span>
+    ${badge(accountBadge(acc))}
     <span class="name">${esc(kindLabel(acc.kind) || t('Compte'))}</span><span class="val">${eur(a.value, 0)}</span>
     <span class="sub">${esc(acc.name)}${a.gain && Math.abs(a.gain) >= 0.5 ? ` · <span class="${a.gain >= 0 ? 'pos' : 'neg'}">${signedEur(a.gain, 0)}</span>` : ''}</span><span class="share">${pct(a.share, 0)}</span>
     <span class="segs" aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<i class="${i < on ? 'on c-' + esc(acc.color || 'ink') : ''}"></i>`).join('')}</span>
@@ -301,7 +301,7 @@ function envelopeCard(e) {
   const n = heldLines(data).filter(l => (l.envelope || 'Autre') === e.name).length;
   const on = Math.round(e.share * 20);
   return `<button class="acc" data-action="env-lines" data-v="${esc(e.name)}">
-    <span class="tile c-ink">${esc(initials(t(e.name)))}</span>
+    ${badge(envelopeBadge(e.name))}
     <span class="name">${esc(t(e.name))}</span><span class="val">${eur(e.value, 0)}</span>
     <span class="sub">${tn(n, '{n} ligne', '{n} lignes')}</span><span class="share">${pct(e.share, 0)}</span>
     <span class="segs" aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<i class="${i < on ? 'on c-ink' : ''}"></i>`).join('')}</span>
@@ -402,6 +402,8 @@ function badgeKind(l) {
   if (l.envelope === 'PEA') return 'pea';
   return 'cto';
 }
+const accountBadge = a => ({ pea: 'pea', crypto: 'crypto', livret: 'livret', courant: 'livret' })[a.kind] || 'cto';
+const envelopeBadge = name => ({ PEA: 'pea', Crypto: 'crypto', Livrets: 'livret', 'Espèces': 'livret' })[name] || 'cto';
 const badge = kind => `<span class="mono b-${kind}" aria-hidden="true">${ICONS['b' + kind]}</span>`;
 function lineRow(l) {
   const acc = accById(l.accountId);

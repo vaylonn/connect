@@ -273,7 +273,6 @@ body.has-dock .main { padding-bottom: calc(var(--dock-h) + 40px + env(safe-area-
 .period[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .legend-mini { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
 .legend-mini i { width: 14px; height: 0; border-top: 1.5px dashed var(--invested); display: inline-block; }
-.chart .baseline { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 1 4; opacity: .7; }
 .chart-empty { color: var(--muted); font-size: 14px; padding: 30px 0; text-align: center; }
 .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); padding: 6px 0 0; }
 .legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--ink); vertical-align: middle; margin-right: 6px; }
@@ -309,12 +308,12 @@ body.has-dock .main { padding-bottom: calc(var(--dock-h) + 40px + env(safe-area-
 .line:hover .n { text-decoration: underline; text-underline-offset: 3px; }
 .line .mono { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; grid-row: span 2; background: var(--bg-2); color: var(--ink-2); letter-spacing: -.02em; }
 /* Envelope badges (Juice direction): rounded squares with an icon */
-.line .mono.b-pea, .line .mono.b-cto, .line .mono.b-crypto, .line .mono.b-livret { width: 38px; height: 38px; border-radius: 11px; margin: 2px; }
+.mono.b-pea, .mono.b-cto, .mono.b-crypto, .mono.b-livret { width: 38px; height: 38px; border-radius: 11px; margin: 2px; display: grid; place-items: center; grid-row: span 2; }
 .mono svg { width: 18px; height: 18px; }
-.line .mono.b-pea { background: #3D8E52; color: #E6F2E9; }
-.line .mono.b-cto { background: #A4A4A4; color: #F2F2F2; }
-.line .mono.b-crypto { background: #B6A26A; color: #F4F0DF; }
-.line .mono.b-livret { background: var(--bg); border: 1px solid var(--line); color: var(--ink); }
+.mono.b-pea { background: #3D8E52; color: #E6F2E9; }
+.mono.b-cto { background: #A4A4A4; color: #F2F2F2; }
+.mono.b-crypto { background: #B6A26A; color: #F4F0DF; }
+.mono.b-livret { background: var(--bg); border: 1px solid var(--line); color: var(--ink); }
 .line .mono.t-etf { background: color-mix(in srgb, var(--lilac) 35%, var(--surface)); }
 .line .mono.t-action { background: color-mix(in srgb, var(--blue) 18%, var(--surface)); }
 .line .mono.t-crypto { background: color-mix(in srgb, var(--orange) 22%, var(--surface)); }
@@ -368,7 +367,7 @@ body.has-dock .main { padding-bottom: calc(var(--dock-h) + 40px + env(safe-area-
 .line.fold[aria-expanded="true"] .caret { transform: rotate(90deg); }
 .fold-lines { background: none; }
 .fold-lines .line { padding-left: 20px; }
-.fold-lines .line .mono { background: var(--bg-2); }
+.fold-lines .line .mono:not(.b-pea, .b-cto, .b-crypto, .b-livret) { background: var(--bg-2); }
 .line .v.in { color: var(--pos); }
 
 /* ——— Key figures (Analyse, Historique): two columns on phones, one per figure on wider screens ——— */

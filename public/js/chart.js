@@ -33,7 +33,7 @@ export function lineChart(host, points, { onHover, area = false, height } = {}) 
     grad.append(el('stop', { offset: '0%', class: 'area-top' }), el('stop', { offset: '100%', class: 'area-bottom' }));
     const defs = el('defs'); defs.append(grad); svg.append(defs);
     svg.append(el('path', { d: `${path('value')} L${x(last.d).toFixed(1)} ${H} L${x(points[0].d).toFixed(1)} ${H} Z`, fill: `url(#${id})`, class: 'area' }));
-  } else svg.append(el('line', { x1: pad.l, x2: W - pad.r, y1: y(points[0].value), y2: y(points[0].value), class: 'baseline' }));
+  }
   svg.append(el('path', { d: path('invested'), class: 'line-invested', fill: 'none' }));
   svg.append(el('path', { d: path('value'), class: 'line-value', fill: 'none' }));
   if (area) svg.append(el('circle', { cx: x(last.d), cy: y(last.invested), r: 2.5, class: 'dot-invested' }));
