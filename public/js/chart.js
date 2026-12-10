@@ -1,5 +1,5 @@
 // Value-over-time chart in SVG, no dependencies.
-import { eur, dateLong } from './format.js';
+import { eur, signedEur, signedPct, dateLong } from './format.js';
 import { t } from './i18n.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -47,7 +47,7 @@ export function lineChart(host, points, { onHover, area = false, height } = {}) 
   if (area) {
     tip = document.createElement('div');
     tip.className = 'chart-tip';
-    tip.innerHTML = `<div class="tip-d"></div><div class="tip-r"><span>${t('Patrimoine')}</span><b class="tip-v"></b></div><div class="tip-r"><span>${t('Investi')}</span><span class="tip-i"></span></div>`;
+    tip.innerHTML = `<div class="tip-d"></div><div class="tip-r"><span>${t('Patrimoine')}</span><b class="tip-v"></b></div><div class="tip-r"><span>${t('Investi')}</span><span class="tip-i"></span></div><div class="tip-r"><span>${t('Plus-value')}</span><span class="tip-g"></span></div>`;
     host.append(tip);
   }
 
@@ -64,6 +64,10 @@ export function lineChart(host, points, { onHover, area = false, height } = {}) 
       tip.querySelector('.tip-d').textContent = dateLong(p.d);
       tip.querySelector('.tip-v').textContent = eur(p.value);
       tip.querySelector('.tip-i').textContent = eur(p.invested, 0);
+      // Gain at that date: value against the money put in, in euros and relative to it
+      const g = p.value - p.invested, gEl = tip.querySelector('.tip-g');
+      gEl.textContent = p.invested > 0 ? `${signedEur(g, 0)} (${signedPct(g / p.invested)})` : '—';
+      gEl.className = 'tip-g' + (p.invested > 0 && Math.abs(g) >= 0.5 ? (g > 0 ? ' pos' : ' neg') : '');
       const tw = tip.offsetWidth || 150, at = x(p.d) / W * r.width;
       tip.style.left = Math.max(16, Math.min(r.width - tw - 16, at - tw / 2)) + 'px';
       tip.classList.add('on');

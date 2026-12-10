@@ -190,8 +190,8 @@ body.has-dock .main { padding-bottom: calc(var(--dock-h) + 40px + env(safe-area-
 
 /* ——— Total: a big figure on the page itself, no card ——— */
 .hero { padding: 0 0 4px; }
-.big { font-family: var(--sans); font-weight: 700; font-size: clamp(42px, 12.5vw, 68px); line-height: 1; letter-spacing: -.045em; margin: 0 0 10px; font-variant-numeric: lining-nums tabular-nums; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; }
-.big .dec { font-size: .5em; letter-spacing: -.02em; color: var(--muted); margin-left: -4px; }
+.big { font-family: var(--sans); font-weight: 700; font-size: clamp(42px, 12.5vw, 68px); line-height: 1; letter-spacing: -.03em; margin: 0 0 10px; font-variant-numeric: lining-nums tabular-nums; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; }
+.big .dec { font-size: .5em; letter-spacing: 0; color: var(--muted); margin-left: 4px; }
 .big.scrub .unit, .big.scrub .dec { color: var(--muted); }
 .eyebrow-scope { margin-bottom: 6px; }
 .eyebrow-scope .scope-label { font-size: 14px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
@@ -263,6 +263,8 @@ body.has-dock .main { padding-bottom: calc(var(--dock-h) + 40px + env(safe-area-
 .chart-tip .tip-d { color: #CCCCCC; font-size: 10px; margin-bottom: 2px; }
 .chart-tip .tip-r { display: flex; justify-content: space-between; gap: 12px; }
 .chart-tip .tip-r span:first-child { color: #CCCCCC; }
+.chart-tip .tip-g.pos { color: #2FD27A; }
+.chart-tip .tip-g.neg { color: #FF6B5E; }
 .chart-periods { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 0; }
 .chart-periods .periods { margin-left: -10px; } /* the first period's text lines up with the page's left edge */
 #lines > .section-head:first-child { margin-top: 8px; } /* holdings right under the chart */
@@ -599,3 +601,11 @@ textarea.input.plain { font-family: inherit; font-size: 16px; min-height: 72px; 
 .title.empty-title { text-align: center !important; margin: 6px auto 4px !important; }
 .card.price-card { margin: 0 0 14px !important; padding: 0 !important; }
 .ids-line { margin: -8px 0 10px !important; }
+
+/* Tab change by swipe: the new tab slides in from the side the finger went to */
+#view.enter-left { animation: enter-left .22s ease-out; }
+#view.enter-right { animation: enter-right .22s ease-out; }
+.main:has(> #view.enter-left, > #view.enter-right) { overflow-x: clip; }
+@keyframes enter-left { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes enter-right { from { transform: translateX(-28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #view.enter-left, #view.enter-right { animation: none; } }
