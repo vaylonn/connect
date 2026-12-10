@@ -172,7 +172,7 @@ function viewHome() {
   </section>`;
   // Accounts and envelopes share the same spot: a switch goes from one to the other.
   const groups = ui.group === 'envelopes' ? tot.envelopes.filter(e => e.value > 0).map(envelopeCard) : tot.accounts.map(accountCard);
-  const accounts = `<div><div class="section-head mid"><h2>${t('Répartition')}</h2>
+  const accounts = `<div class="breakdown"><div class="section-head mid"><h2>${t('Répartition')}</h2>
       <div class="chips" role="group" aria-label="${t('Regrouper par')}">${[['accounts', 'Comptes'], ['envelopes', 'Enveloppes']].map(([k, l]) => `<button class="chip" data-action="group" data-v="${k}" aria-pressed="${ui.group === k}">${t(l)}</button>`).join('')}</div></div>
     <div class="accounts">${groups.join('') || `<p class="muted">${t(ui.group === 'envelopes' ? 'Aucune ligne.' : 'Aucun compte.')}</p>`}</div></div>`;
   const lines = linesSection();
