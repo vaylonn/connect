@@ -256,7 +256,9 @@ body.has-dock .main { padding-bottom: calc(var(--dock-h) + 40px + env(safe-area-
 .chart-tip .tip-d { color: #CCCCCC; font-size: 10px; margin-bottom: 2px; }
 .chart-tip .tip-r { display: flex; justify-content: space-between; gap: 12px; }
 .chart-tip .tip-r span:first-child { color: #CCCCCC; }
-.chart-periods { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 0 4px; }
+.chart-periods { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 0; }
+.chart-periods .periods { margin-left: -10px; } /* the first period's text lines up with the page's left edge */
+#lines > .section-head:first-child { margin-top: 18px; } /* holdings right under the chart */
 .periods { display: flex; align-items: center; gap: 6px; }
 .period { border: 0; background: transparent; font-size: 12px; line-height: 18px; color: var(--muted); padding: 6px 10px; border-radius: 20px; transition: background .15s, color .15s; }
 .period[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
