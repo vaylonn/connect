@@ -15,7 +15,7 @@ import { totals, staleLines, lookthrough, DIRECT, heldLines, isHeld, lineComposi
 import { libraryFor, libraryChoices, SECTORS, COMPOSITION_NOTE, setFetchedLibrary, wantsComposition } from './library.js';
 import { lineChart, hoverText } from './chart.js';
 
-const VERSION = '1.15.0';
+const VERSION = '1.16.0';
 let data = load();
 const ui = {
   tab: 'patrimoine', range: '1A', scope: 'all', metric: 'pct', sort: 'value', filter: 'all', group: 'accounts', unfolded: new Set(), analyse: 'sectors', server: 'unknown', busy: false, progress: '', lineRange: '1A',
@@ -157,10 +157,13 @@ function viewHome() {
     <p class="delta" id="delta"></p>
   </section>`;
   const stale = staleCard() + milestoneCard() + backupCard();
+  // Chart after the Juice direction: full width with a soft fill, periods and the dashed « Investi » below it
   const chart = `<section class="chart-card" aria-label="${t('Évolution')}">
-    <div class="chips periods" role="group" aria-label="${t('Période')}">${['1M', '6M', '1A', 'Tout'].map(r => `<button class="chip" data-action="range" data-v="${r}" aria-pressed="${ui.range === r}">${t(r)}</button>`).join('')}</div>
     <div class="chart-host" id="chart-host"></div>
-    <div class="legend"><span><i></i>${t('Valeur')}</span><span><i class="dash"></i>${t('Montant investi')}</span></div>
+    <div class="chart-periods">
+      <div class="periods" role="group" aria-label="${t('Période')}">${['1M', '6M', '1A', 'Tout'].map(r => `<button class="period" data-action="range" data-v="${r}" aria-pressed="${ui.range === r}">${t(r)}</button>`).join('')}</div>
+      <span class="legend-mini"><i aria-hidden="true"></i>${t('Investi')}</span>
+    </div>
     ${Object.keys(data.priceHistory || {}).length ? '' : `<div class="chart-note">${t('Courbe reconstruite à partir des prix de vos transactions. Actualisez les cours pour un historique complet.')}</div>`}
   </section>`;
   // Accounts and envelopes share the same spot: a switch goes from one to the other.
@@ -227,7 +230,7 @@ after.patrimoine = () => {
   const deltaHtml = (d, base, when) => {
     if (!isFinite(d)) return '';
     const up = d >= 0, p = base > 0 ? ` (${signedPct(d / base)})` : '';
-    return `<span class="${Math.abs(d) < 0.5 ? '' : up ? 'pos' : 'neg'}"><span class="arrow" aria-hidden="true">${up ? '▲' : '▼'}</span> ${signedEur(d, 0)}${p}</span><span class="when">${when}</span>`;
+    return `<span class="${Math.abs(d) < 0.5 ? '' : up ? 'pos' : 'neg'}">${signedEur(d, 0)}${p}</span><span class="when">${when}</span>`;
   };
   // At rest: the change over the period, deposits left out; « Tout » is the gain since purchase.
   const rest = () => {
@@ -242,7 +245,7 @@ after.patrimoine = () => {
     delta.innerHTML = deltaHtml(p.value - a.value - (p.invested - a.invested), a.value, dateLong(p.d));
   };
   show(null);
-  lineChart(host, shown, { onHover: show });
+  lineChart(host, shown, { onHover: show, area: true, height: 196 });
 };
 
 // Tax milestone reminder (PEA 5 years, life insurance 8 years): from two months before until a month after,
