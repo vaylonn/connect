@@ -15,7 +15,7 @@ import { totals, staleLines, lookthrough, DIRECT, heldLines, isHeld, lineComposi
 import { libraryFor, libraryChoices, SECTORS, COMPOSITION_NOTE, setFetchedLibrary, wantsComposition } from './library.js';
 import { lineChart, hoverText } from './chart.js';
 
-const VERSION = '1.15.0';
+const VERSION = '1.16.0';
 let data = load();
 const ui = {
   tab: 'patrimoine', range: '1A', scope: 'all', metric: 'pct', sort: 'value', filter: 'all', group: 'accounts', unfolded: new Set(), analyse: 'sectors', server: 'unknown', busy: false, progress: '', lineRange: '1A',
@@ -44,6 +44,10 @@ const ICONS = {
   nuage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5a4.5 4.5 0 1 1 .9-8.9 6 6 0 0 1 11.6 1.9 3.5 3.5 0 0 1-1.5 7z"/></svg>',
   cours: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
   profil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></svg>',
+  bpea: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>',
+  blivret: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 3 8 21 8 12 3"/><line x1="6" y1="11" x2="6" y2="18"/><line x1="12" y1="11" x2="12" y2="18"/><line x1="18" y1="11" x2="18" y2="18"/><line x1="3" y1="20" x2="21" y2="20"/></svg>',
+  bcto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 14 15 20 7"/><polyline points="15 7 20 7 20 12"/></svg>',
+  bcrypto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h6a3 3 0 0 1 0 6H8z"/><path d="M8 11h7a3 3 0 0 1 0 6H8z"/><line x1="10" y1="3" x2="10" y2="21"/><line x1="14" y1="3" x2="14" y2="5"/><line x1="14" y1="17" x2="14" y2="21"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
   refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/></svg>',
@@ -157,21 +161,23 @@ function viewHome() {
     <p class="delta" id="delta"></p>
   </section>`;
   const stale = staleCard() + milestoneCard() + backupCard();
+  // Chart after the Juice direction: full width with a soft fill, periods and the dashed « Investi » below it
   const chart = `<section class="chart-card" aria-label="${t('Évolution')}">
-    <div class="chips periods" role="group" aria-label="${t('Période')}">${['1M', '6M', '1A', 'Tout'].map(r => `<button class="chip" data-action="range" data-v="${r}" aria-pressed="${ui.range === r}">${t(r)}</button>`).join('')}</div>
     <div class="chart-host" id="chart-host"></div>
-    <div class="legend"><span><i></i>${t('Valeur')}</span><span><i class="dash"></i>${t('Montant investi')}</span></div>
+    <div class="chart-periods">
+      <div class="periods" role="group" aria-label="${t('Période')}">${['1M', '6M', '1A', 'Tout'].map(r => `<button class="period" data-action="range" data-v="${r}" aria-pressed="${ui.range === r}">${t(r)}</button>`).join('')}</div>
+      <span class="legend-mini"><i aria-hidden="true"></i>${t('Investi')}</span>
+    </div>
     ${Object.keys(data.priceHistory || {}).length ? '' : `<div class="chart-note">${t('Courbe reconstruite à partir des prix de vos transactions. Actualisez les cours pour un historique complet.')}</div>`}
   </section>`;
   // Accounts and envelopes share the same spot: a switch goes from one to the other.
   const groups = ui.group === 'envelopes' ? tot.envelopes.filter(e => e.value > 0).map(envelopeCard) : tot.accounts.map(accountCard);
-  const accounts = `<div><div class="section-head mid"><h2>${t('Répartition')}</h2>
+  const accounts = `<div class="breakdown"><div class="section-head mid"><h2>${t('Répartition')}</h2>
       <div class="chips" role="group" aria-label="${t('Regrouper par')}">${[['accounts', 'Comptes'], ['envelopes', 'Enveloppes']].map(([k, l]) => `<button class="chip" data-action="group" data-v="${k}" aria-pressed="${ui.group === k}">${t(l)}</button>`).join('')}</div></div>
     <div class="accounts">${groups.join('') || `<p class="muted">${t(ui.group === 'envelopes' ? 'Aucune ligne.' : 'Aucun compte.')}</p>`}</div></div>`;
   const lines = linesSection();
-  const tiles = homeTiles(tot);
-  if (isWide()) return `<div class="grid-home"><div class="col">${hero}${chart}${tiles}${lines}</div><div class="col">${stale}${accounts}</div></div>`;
-  return `<div class="grid-home">${hero}${chart}${tiles}${stale}${lines}${accounts}</div>`;
+  if (isWide()) return `<div class="grid-home"><div class="col">${hero}${chart}${lines}</div><div class="col">${stale}${accounts}</div></div>`;
+  return `<div class="grid-home">${hero}${chart}${stale}${lines}${accounts}</div>`;
 }
 const bigHtml = v => { const p = bigParts(v); return `<span>${p.int}<span class="dec">${p.sep}${p.dec}</span></span><span class="unit">€</span>`; };
 // Value of what the chart shows now: everything, one account or one envelope
@@ -181,19 +187,6 @@ function scopeGain() {
   const ls = heldLines(data).filter(l => (!keep || keep(l)) && !isCashLike(l));
   const c = ls.reduce((s, l) => s + lineCost(l), 0);
   return { gain: ls.reduce((s, l) => s + lineValue(l), 0) - c, cost: c };
-}
-// Shortcuts under the chart, scrolled sideways: one figure each, a tap opens the tab.
-function homeTiles(tot) {
-  const ops = (data.transactions || []).length;
-  const held = heldLines(data).filter(l => !isCashLike(l)).length;
-  const tile = (tab, k, v, d = '') => `<button class="qtile" data-action="go" data-v="${tab}"><span class="k">${k}</span><span class="v">${v}</span>${d ? `<span class="d">${d}</span>` : ''}</button>`;
-  return `<div class="qtiles" role="group" aria-label="${t('Raccourcis')}">
-    ${tile('analyse', t('En actions'), pct(tot.equityPct, 0), tot.liquid > 0 ? t(cashCounted(data) ? '{x} d’espèces' : '{x} sur livrets', { x: eur(tot.liquid, 0) }) : '')}
-    ${tot.cost > 0 ? tile('analyse', t('Investi'), eur(tot.cost, 0), `<span class="${tot.gain >= 0 ? 'pos' : 'neg'}">${signedEur(tot.gain, 0)}</span>`) : ''}
-    ${tile('positions', t('Positions'), String(held))}
-    ${ops ? tile('historique', t('Opérations'), String(ops)) : ''}
-    ${tile('simuler', t('Simuler'), t('Acheter ou vendre'))}
-  </div>`;
 }
 // Chart scope: everything, one account (acc:id) or one envelope (env:name)
 function scopeKeep() {
@@ -227,7 +220,7 @@ after.patrimoine = () => {
   const deltaHtml = (d, base, when) => {
     if (!isFinite(d)) return '';
     const up = d >= 0, p = base > 0 ? ` (${signedPct(d / base)})` : '';
-    return `<span class="${Math.abs(d) < 0.5 ? '' : up ? 'pos' : 'neg'}"><span class="arrow" aria-hidden="true">${up ? '▲' : '▼'}</span> ${signedEur(d, 0)}${p}</span><span class="when">${when}</span>`;
+    return `<span class="${Math.abs(d) < 0.5 ? '' : up ? 'pos' : 'neg'}">${signedEur(d, 0)}${p}</span><span class="when">${when}</span>`;
   };
   // At rest: the change over the period, deposits left out; « Tout » is the gain since purchase.
   const rest = () => {
@@ -242,7 +235,7 @@ after.patrimoine = () => {
     delta.innerHTML = deltaHtml(p.value - a.value - (p.invested - a.invested), a.value, dateLong(p.d));
   };
   show(null);
-  lineChart(host, shown, { onHover: show });
+  lineChart(host, shown, { onHover: show, area: true, height: 196 });
 };
 
 // Tax milestone reminder (PEA 5 years, life insurance 8 years): from two months before until a month after,
@@ -361,7 +354,7 @@ function projectsRow(grp) {
   const rate = w > 0 ? rated.reduce((s, l) => s + l.project.rate * lineValue(l), 0) / w : null;
   const name = acc?.name || t('Immobilier participatif');
   return `<button class="line fold" data-action="fold" data-id="${esc(grp.accountId)}" aria-expanded="${open}">
-    <span class="mono t-immo">${esc(initials(name))}</span>
+    ${badge('cto')}
     <span class="n">${esc(name)}<span class="caret" aria-hidden="true">›</span></span><span class="v">${eur(grp.value)}</span>
     <span class="s">${sub}</span>
     <span class="g ${rate != null ? 'muted' : cost > 0 && Math.abs(gain / cost) >= 0.0005 ? (gain > 0 ? 'pos' : 'neg') : 'muted'}">${rate != null ? t('{x} par an', { x: pct(rate, 1) }) : cost > 0 ? signedPct(gain / cost) : ''}</span>
@@ -385,6 +378,14 @@ function lineMetric(l) {
   const arrow = cls === 'muted' ? '' : `<span class="arrow" aria-hidden="true">${g > 0 ? '▲' : '▼'}</span> `;
   return `<span class="g ${cls}">${arrow}${ui.metric === 'eur' ? signedEur(g) : pct(Math.abs(g / c))}</span>`;
 }
+// A holding's badge (Juice direction): a small rounded square with an icon for its kind of envelope
+function badgeKind(l) {
+  if (l.type === 'crypto' || l.envelope === 'Crypto') return 'crypto';
+  if (isCashLike(l)) return 'livret';
+  if (l.envelope === 'PEA') return 'pea';
+  return 'cto';
+}
+const badge = kind => `<span class="mono b-${kind}" aria-hidden="true">${ICONS['b' + kind]}</span>`;
 function lineRow(l) {
   const acc = accById(l.accountId);
   const g = lineGain(l), c = lineCost(l);
@@ -393,7 +394,7 @@ function lineRow(l) {
   const sub = isCashLike(l) ? `${where} · ${esc(t(l.envelope || ''))}` : l.estimateFromAmount ? `${where} · ${t('{x} investis', { x: eur(l.cost) })}`
     : `${where} · ${tn(l.qty, '{n} part', '{n} parts', { n: qtyShort(l.qty) })}${l.qtyEstimated ? ' ' + t('(estim.)') : ''}${l.pending ? ' · ' + t('{x} en attente', { x: eur(l.pending, 0) }) : ''}`;
   return `<button class="line" data-action="open-line" data-id="${esc(l.id)}">
-    <span class="mono t-${esc(l.type)}">${esc(initials(shortName(l)))}</span>
+    ${badge(badgeKind(l))}
     <span class="n">${esc(shortName(l))}${stale ? `<span class="badge warn">${t('cours ancien')}</span>` : ''}</span><span class="v">${eur(lineValue(l))}</span>
     <span class="s">${sub}</span>
     ${lineMetric(l)}
