@@ -176,9 +176,8 @@ function viewHome() {
       <div class="chips" role="group" aria-label="${t('Regrouper par')}">${[['accounts', 'Comptes'], ['envelopes', 'Enveloppes']].map(([k, l]) => `<button class="chip" data-action="group" data-v="${k}" aria-pressed="${ui.group === k}">${t(l)}</button>`).join('')}</div></div>
     <div class="accounts">${groups.join('') || `<p class="muted">${t(ui.group === 'envelopes' ? 'Aucune ligne.' : 'Aucun compte.')}</p>`}</div></div>`;
   const lines = linesSection();
-  const tiles = homeTiles(tot);
-  if (isWide()) return `<div class="grid-home"><div class="col">${hero}${chart}${tiles}${lines}</div><div class="col">${stale}${accounts}</div></div>`;
-  return `<div class="grid-home">${hero}${chart}${tiles}${stale}${lines}${accounts}</div>`;
+  if (isWide()) return `<div class="grid-home"><div class="col">${hero}${chart}${lines}</div><div class="col">${stale}${accounts}</div></div>`;
+  return `<div class="grid-home">${hero}${chart}${stale}${lines}${accounts}</div>`;
 }
 const bigHtml = v => { const p = bigParts(v); return `<span>${p.int}<span class="dec">${p.sep}${p.dec}</span></span><span class="unit">€</span>`; };
 // Value of what the chart shows now: everything, one account or one envelope
@@ -188,19 +187,6 @@ function scopeGain() {
   const ls = heldLines(data).filter(l => (!keep || keep(l)) && !isCashLike(l));
   const c = ls.reduce((s, l) => s + lineCost(l), 0);
   return { gain: ls.reduce((s, l) => s + lineValue(l), 0) - c, cost: c };
-}
-// Shortcuts under the chart, scrolled sideways: one figure each, a tap opens the tab.
-function homeTiles(tot) {
-  const ops = (data.transactions || []).length;
-  const held = heldLines(data).filter(l => !isCashLike(l)).length;
-  const tile = (tab, k, v, d = '') => `<button class="qtile" data-action="go" data-v="${tab}"><span class="k">${k}</span><span class="v">${v}</span>${d ? `<span class="d">${d}</span>` : ''}</button>`;
-  return `<div class="qtiles" role="group" aria-label="${t('Raccourcis')}">
-    ${tile('analyse', t('En actions'), pct(tot.equityPct, 0), tot.liquid > 0 ? t(cashCounted(data) ? '{x} d’espèces' : '{x} sur livrets', { x: eur(tot.liquid, 0) }) : '')}
-    ${tot.cost > 0 ? tile('analyse', t('Investi'), eur(tot.cost, 0), `<span class="${tot.gain >= 0 ? 'pos' : 'neg'}">${signedEur(tot.gain, 0)}</span>`) : ''}
-    ${tile('positions', t('Positions'), String(held))}
-    ${ops ? tile('historique', t('Opérations'), String(ops)) : ''}
-    ${tile('simuler', t('Simuler'), t('Acheter ou vendre'))}
-  </div>`;
 }
 // Chart scope: everything, one account (acc:id) or one envelope (env:name)
 function scopeKeep() {
