@@ -160,7 +160,7 @@ body.has-dock .main { padding-bottom: calc(var(--dock-h) + 40px + env(safe-area-
 .title.greet { font-size: 15px; font-weight: 500; letter-spacing: 0; line-height: 1.4; color: var(--muted); margin: 4px 0 6px; max-width: none; }
 .title.greet .hl { font-weight: 600; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 34px 0 8px; }
-.section-head h2 { font-family: var(--sans); font-weight: 700; font-size: 21px; margin: 0; letter-spacing: -.025em; }
+.section-head h2 { font-family: var(--sans); font-weight: 400; font-size: 22px; line-height: 28px; margin: 0; letter-spacing: -.7px; }
 .section-head .aside { color: var(--muted); font-size: 13px; }
 .section-head.mid { align-items: center; }
 .eyebrow { font-size: 14px; color: var(--muted); font-weight: 500; }
