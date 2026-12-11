@@ -15,7 +15,7 @@ import { totals, staleLines, lookthrough, DIRECT, heldLines, isHeld, lineComposi
 import { libraryFor, libraryChoices, SECTORS, COMPOSITION_NOTE, setFetchedLibrary, wantsComposition } from './library.js';
 import { lineChart, hoverText } from './chart.js';
 
-const VERSION = '1.18.0';
+const VERSION = '1.18.1';
 let data = load();
 const ui = {
   tab: 'patrimoine', range: '1A', scope: 'all', metric: 'pct', sort: 'value', filter: 'all', group: 'envelopes', unfolded: new Set(), analyse: 'sectors', server: 'unknown', busy: false, progress: '', lineRange: '1A',
@@ -46,6 +46,7 @@ const ICONS = {
   profil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></svg>',
   bpea: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>',
   blivret: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 3 8 21 8 12 3"/><line x1="6" y1="11" x2="6" y2="18"/><line x1="12" y1="11" x2="12" y2="18"/><line x1="18" y1="11" x2="18" y2="18"/><line x1="3" y1="20" x2="21" y2="20"/></svg>',
+  bimmo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg>',
   bcto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 14 15 20 7"/><polyline points="15 7 20 7 20 12"/></svg>',
   bcrypto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h6a3 3 0 0 1 0 6H8z"/><path d="M8 11h7a3 3 0 0 1 0 6H8z"/><line x1="10" y1="3" x2="10" y2="21"/><line x1="14" y1="3" x2="14" y2="5"/><line x1="14" y1="17" x2="14" y2="21"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
@@ -361,7 +362,7 @@ function projectsRow(grp) {
   const rate = w > 0 ? rated.reduce((s, l) => s + l.project.rate * lineValue(l), 0) / w : null;
   const name = acc?.name || t('Immobilier participatif');
   return `<button class="line fold" data-action="fold" data-id="${esc(grp.accountId)}" aria-expanded="${open}">
-    ${badge('cto')}
+    ${badge('immo')}
     <span class="n">${esc(name)}<span class="caret" aria-hidden="true">›</span></span><span class="v">${eur(grp.value)}</span>
     <span class="s">${sub}</span>
     <span class="g ${rate != null ? 'muted' : cost > 0 && Math.abs(gain / cost) >= 0.0005 ? (gain > 0 ? 'pos' : 'neg') : 'muted'}">${rate != null ? t('{x} par an', { x: pct(rate, 1) }) : cost > 0 ? signedPct(gain / cost) : ''}</span>
@@ -399,11 +400,12 @@ function lineMetric(l) {
 function badgeKind(l) {
   if (l.type === 'crypto' || l.envelope === 'Crypto') return 'crypto';
   if (isCashLike(l)) return 'livret';
+  if (l.type === 'immo' || l.envelope === 'Immobilier') return 'immo';
   if (l.envelope === 'PEA') return 'pea';
   return 'cto';
 }
-const accountBadge = a => ({ pea: 'pea', crypto: 'crypto', livret: 'livret', courant: 'livret' })[a.kind] || 'cto';
-const envelopeBadge = name => ({ PEA: 'pea', Crypto: 'crypto', Livrets: 'livret', 'Espèces': 'livret' })[name] || 'cto';
+const accountBadge = a => ({ pea: 'pea', crypto: 'crypto', livret: 'livret', courant: 'livret', immo: 'immo' })[a.kind] || 'cto';
+const envelopeBadge = name => ({ PEA: 'pea', Crypto: 'crypto', Livrets: 'livret', 'Espèces': 'livret', Immobilier: 'immo' })[name] || 'cto';
 const badge = kind => `<span class="mono b-${kind}" aria-hidden="true">${ICONS['b' + kind]}</span>`;
 function lineRow(l) {
   const acc = accById(l.accountId);

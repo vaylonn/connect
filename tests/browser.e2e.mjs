@@ -457,6 +457,7 @@ test('Bricks: the BricksBoard file, the projects and the wallet’s operations',
   await page.locator('[data-action="group"][data-v="accounts"]').click(); await page.waitForTimeout(200);
   assert.match(await page.locator('.acc').innerText(), /Immobilier participatif[\s\S]*Bricks/);
   // The projects fold into one row on the home screen, unfolded on a tap
+  assert.equal(await page.locator('#lines .line.fold .mono.b-immo').count(), 1, 'real estate has the house logo');
   assert.equal(await page.locator('#lines .line', { hasText: 'Hôtel du Port' }).count(), 0);
   assert.match(await page.locator('#lines .line.fold').innerText(), /Bricks[\s\S]*4 projets · 1 projet en retard · 1 projet en défaut\s+[\d,]+\s%\spar an/);
   await page.locator('#lines .line.fold').click();
